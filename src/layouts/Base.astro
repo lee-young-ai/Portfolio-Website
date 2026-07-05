@@ -11,7 +11,7 @@ import '../styles/tokens.css';
 import '../styles/global.css';
 
 interface Props { title: string; description?: string; ogImage?: string; }
-const { title, description = 'AI & Automation Engineer — Agentic AI, Intelligent Document Processing, and RPA. Live AI demos.', ogImage = '/og-image.svg' } = Astro.props;
+const { title, description = 'AI & Automation Engineer — Agentic AI, Intelligent Document Processing, and RPA. Live AI demos.', ogImage = '/og-image.png' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 ---
 <!doctype html>
