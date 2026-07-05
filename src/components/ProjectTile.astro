@@ -1,0 +1,26 @@
+---
+import type { ProjectEntry } from '../lib/projects.ts';
+interface Props { project: ProjectEntry }
+const { project } = Astro.props;
+const { data } = project;
+const cls = ['card', 'proj', `span-${data.span}`, `row-${data.row}`, data.glow !== 'none' ? `glow-${data.glow}` : '', 'reveal'].filter(Boolean).join(' ');
+---
+<a class={cls} href={`/work/${project.id}`}>
+  <span class="tag mono">{data.tagline}</span>
+  <h3>{data.title}</h3>
+  <p>{data.summary}{data.metric && <> <span class="metric">{data.metric}</span></>}</p>
+</a>
+<style>
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:0 8px 24px rgba(60,45,30,.05);display:flex;flex-direction:column;justify-content:flex-end;transition:transform .25s,border-color .25s,box-shadow .25s}
+  .card:hover{transform:translateY(-4px);border-color:color-mix(in srgb, var(--coral) 50%, transparent);box-shadow:0 16px 36px rgba(60,45,30,.10)}
+  .span-2{grid-column:span 2}
+  .row-2{grid-row:span 2}
+  .glow-amber{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb, var(--amber) 14%, transparent),transparent 55%),var(--card)}
+  .glow-violet{background:radial-gradient(120% 120% at 0% 100%,color-mix(in srgb, var(--violet) 14%, transparent),transparent 55%),var(--card)}
+  .tag{font-size:11px;color:var(--muted)}
+  h3{font-size:19px;font-weight:600;margin:6px 0}
+  p{color:var(--muted);font-size:13.5px}
+  .metric{font-family:var(--font-head);font-weight:700;color:var(--coral)}
+  @media(max-width:820px){.span-2{grid-column:span 2}.row-2{grid-row:auto}}
+  @media(max-width:520px){.span-2{grid-column:auto}}
+</style>
