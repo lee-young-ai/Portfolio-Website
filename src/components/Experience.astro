@@ -1,7 +1,8 @@
 ---
 import { getCollection } from 'astro:content';
+import { SITE } from '../site.ts';
 const items = (await getCollection('experience')).sort((a, b) => a.data.order - b.data.order);
-const skills = ['Gemini · GPT · Qwen','Agentic AI','IDP','Computer Vision','Cyclone RPA','UiPath','n8n','Activepieces','Dify','Python','TypeScript','Angular','SQL','Git / GitLab'];
+const skills = SITE.skills;
 ---
 <section id="exp">
   <div class="wrap">

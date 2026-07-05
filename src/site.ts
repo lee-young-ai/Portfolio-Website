@@ -7,4 +7,5 @@ export const SITE = {
   github: 'https://github.com/TODO_GITHUB', // replace when username provided
   resumeUrl: '/resume.pdf',
   tagline: 'Agentic AI, Intelligent Document Processing, and RPA that turn unstructured files into finished, ERP-synced work.',
+  skills: ['Gemini · GPT · Qwen', 'Agentic AI', 'IDP', 'Computer Vision', 'Cyclone RPA', 'UiPath', 'n8n', 'Activepieces', 'Dify', 'Python', 'TypeScript', 'Angular', 'SQL', 'Git / GitLab'],
 } as const;
