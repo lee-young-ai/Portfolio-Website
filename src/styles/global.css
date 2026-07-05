@@ -7,7 +7,7 @@ img{max-width:100%;display:block}
 .mono{font-family:var(--font-mono)}
 .wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px}
 .eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--coral-text)}
-.grad{background:linear-gradient(100deg,var(--amber),var(--coral) 42%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.grad{background:linear-gradient(100deg,var(--amber-text),var(--coral-text) 42%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
 /* dotted graph texture */
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(rgba(60,45,30,.05) 1px,transparent 1px);background-size:22px 22px}
 /* buttons */
