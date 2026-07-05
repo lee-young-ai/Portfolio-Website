@@ -3,7 +3,7 @@ const MAX_LENGTH = 500;
 const INJECTION_PATTERNS: RegExp[] = [
   /ignore (all |any )?(previous|prior|above) instructions/i,
   /disregard (the |all |any )?(above|previous|prior)/i,
-  /you are now/i,
+  /you are now (a|an|acting as|going to|free from)/i,
   /new instructions?:/i,
   /reveal (your |the )?system prompt/i,
   /forget everything you (were told|know)/i,
