@@ -1,0 +1,64 @@
+import { describe, it, expect } from 'vitest';
+import { sseEvent, extractWorkersAiDelta, createSseStream } from './sse';
+
+describe('sseEvent', () => {
+  it('formats a JSON payload as an SSE data line', () => {
+    expect(sseEvent({ delta: 'hi' })).toBe('data: {"delta":"hi"}\n\n');
+  });
+});
+
+describe('extractWorkersAiDelta', () => {
+  it('extracts the response field from a data: JSON line', () => {
+    expect(extractWorkersAiDelta('data: {"response":"hello"}\n')).toEqual(['hello']);
+  });
+
+  it('handles multiple data: lines in one chunk', () => {
+    expect(extractWorkersAiDelta('data: {"response":"a"}\ndata: {"response":"b"}\n')).toEqual(['a', 'b']);
+  });
+
+  it('ignores the [DONE] sentinel and blank lines', () => {
+    expect(extractWorkersAiDelta('data: {"response":"a"}\ndata: [DONE]\n\n')).toEqual(['a']);
+  });
+
+  it('skips malformed JSON without throwing', () => {
+    expect(extractWorkersAiDelta('data: not-json\ndata: {"response":"ok"}\n')).toEqual(['ok']);
+  });
+});
+
+function streamFromChunks(chunks: string[]): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  let i = 0;
+  return new ReadableStream({
+    pull(controller) {
+      if (i < chunks.length) {
+        controller.enqueue(encoder.encode(chunks[i]));
+        i++;
+      } else {
+        controller.close();
+      }
+    },
+  });
+}
+
+async function collectText(stream: ReadableStream<Uint8Array>): Promise<string> {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let out = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    out += decoder.decode(value, { stream: true });
+  }
+  return out;
+}
+
+describe('createSseStream', () => {
+  it('relays extracted deltas as normalized frames and appends done+citations then [DONE]', async () => {
+    const upstream = streamFromChunks(['data: {"response":"Hello"}\n', 'data: {"response":" world"}\n']);
+    const sse = createSseStream(upstream, extractWorkersAiDelta, { citations: ['Finance Agent'] });
+    const text = await collectText(sse);
+    expect(text).toBe(
+      'data: {"delta":"Hello"}\n\n' + 'data: {"delta":" world"}\n\n' + 'data: {"done":true,"citations":["Finance Agent"]}\n\n' + 'data: [DONE]\n\n'
+    );
+  });
+});
