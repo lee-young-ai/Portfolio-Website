@@ -68,4 +68,12 @@ describe('createSseStream', () => {
     const text = await collectText(sse);
     expect(text).toContain('data: {"delta":"Hello"}\n\n');
   });
+
+  it('does not hang when a complete line yields zero deltas (e.g. a standalone [DONE] chunk before EOF)', async () => {
+    const upstream = streamFromChunks(['data: {"response":"hi"}\n', 'data: [DONE]\n\n']);
+    const sse = createSseStream(upstream, extractWorkersAiDelta, { citations: [] });
+    const text = await collectText(sse);
+    expect(text).toContain('data: {"delta":"hi"}\n\n');
+    expect(text).toContain('data: [DONE]\n\n');
+  }, 2000);
 });

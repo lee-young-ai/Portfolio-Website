@@ -56,10 +56,17 @@ export function createSseStream(
         if (lastNewline === -1) continue;
         const completeText = buffer.slice(0, lastNewline + 1);
         buffer = buffer.slice(lastNewline + 1);
+        let enqueuedAny = false;
         for (const delta of extractDelta(completeText)) {
-          if (delta) controller.enqueue(encoder.encode(sseEvent({ delta })));
+          if (delta) {
+            controller.enqueue(encoder.encode(sseEvent({ delta })));
+            enqueuedAny = true;
+          }
         }
-        return;
+        if (enqueuedAny) return;
+        // No deltas in this complete line (e.g. a lone [DONE] sentinel or
+        // blank line) — keep looping rather than returning from pull()
+        // without enqueueing, which would never get re-invoked and hang.
       }
     },
   });
