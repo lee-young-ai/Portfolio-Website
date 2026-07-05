@@ -1,3 +1,4 @@
+/// <reference path="../../../worker-configuration.d.ts" />
 import { buildCorpusChunks } from '../../../src/server/corpus';
 import { embed } from '../../../src/server/ai/provider';
 import content from '../../../src/server/data/content.generated.json' with { type: 'json' };
