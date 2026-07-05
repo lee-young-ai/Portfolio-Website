@@ -1,0 +1,35 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+import { SITE } from '../../site.ts';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+---
+<Base title={`${project.data.title} — ${SITE.name}`} description={project.data.summary}>
+  <Nav />
+  <main class="wrap article">
+    <a class="back" href="/#work">← Back to work</a>
+    <span class="tag mono">{project.data.tagline}</span>
+    <h1>{project.data.title}</h1>
+    <div class="prose"><Content /></div>
+    {project.data.repo && <a class="btn btn-primary" href={project.data.repo} target="_blank" rel="noopener noreferrer">View repo ↗</a>}
+  </main>
+  <Footer />
+</Base>
+<style>
+  .article{padding:120px 24px 80px;max-width:760px}
+  .back{color:var(--muted);font-size:14px}
+  .tag{display:block;color:var(--coral);margin-top:24px}
+  h1{font-size:clamp(2rem,5vw,3rem);font-weight:700;margin:8px 0 24px}
+  .prose :global(h2){font-size:1.4rem;margin:28px 0 10px}
+  .prose :global(p){color:var(--ink);margin-bottom:14px}
+  .prose :global(strong){color:var(--coral)}
+</style>
