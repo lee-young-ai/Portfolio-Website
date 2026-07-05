@@ -1,0 +1,28 @@
+---
+import { SITE } from '../site.ts';
+const links = [
+  { href: '/#demos', label: 'Live Demos' },
+  { href: '/#work', label: 'Work' },
+  { href: '/#exp', label: 'Experience' },
+  { href: '/#contact', label: 'Contact' },
+];
+---
+<nav>
+  <div class="wrap bar">
+    <a class="logo" href="/">Lee Young<span class="chip">AI.eng</span></a>
+    <div class="links">
+      {links.map((l) => <a href={l.href} data-nav={l.href}>{l.label}</a>)}
+    </div>
+    <a class="btn btn-ghost resume" href={SITE.resumeUrl}>Resume ↗</a>
+  </div>
+</nav>
+<style>
+  nav{position:fixed;top:0;left:0;right:0;z-index:50;backdrop-filter:blur(12px);background:rgba(250,243,232,.75);border-bottom:1px solid var(--border)}
+  .bar{display:flex;align-items:center;justify-content:space-between;height:62px}
+  .logo{font-family:var(--font-head);font-weight:700;font-size:19px;display:flex;align-items:center;gap:8px}
+  .chip{font-family:var(--font-mono);font-size:11px;color:#fff;background:var(--ink);padding:2px 7px;border-radius:6px}
+  .links{display:flex;gap:30px;font-size:14.5px;color:var(--muted)}
+  .links a:hover,.links a[aria-current="true"]{color:var(--ink)}
+  .resume{padding:8px 16px;font-size:14px;min-height:auto}
+  @media(max-width:720px){.links{display:none}}
+</style>
