@@ -1,0 +1,6 @@
+[
+  { "id": "sl", "order": 1, "kind": "work", "role": "Senior AI Software Engineer", "org": "SL Information System Sdn. Bhd. · 03/2026 — Present", "detail": "Engineer autonomous Finance AI Agents, Agentic sales-order workflows with human-in-the-loop, and integrated analytics dashboards. 99.9% uptime." },
+  { "id": "cr", "order": 2, "kind": "work", "role": "Application Consultant", "org": "CR Digital Sdn Bhd · 07/2023 — 02/2026", "detail": "Architected IDP (LLM+OCR) pipelines at 95% accuracy and backend automation lifting efficiency 90%; led projects to 100% UAT pass." },
+  { "id": "meta", "order": 3, "kind": "work", "role": "AI Intern — R&D & Data Analytics", "org": "Meta Research Sdn Bhd · 10/2022 — 04/2023", "detail": "Built RESTful APIs for Label Studio, ML business analysis, and computer-vision annotation for retail object detection." },
+  { "id": "uum", "order": 4, "kind": "education", "role": "BSc (Hons) Information Technology — Intelligent Systems / AI", "org": "Universiti Utara Malaysia · 2019 — 2023", "detail": "" }
+]
