@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.astro/
+.output/
+
+# Cloudflare / Wrangler
+.wrangler/
+
+# Env & secrets — never commit real secrets
+.env
+.env.*
+.dev.vars
+!.dev.vars.example
+
+# Brainstorm / visual companion scratch
+.superpowers/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+*.log
