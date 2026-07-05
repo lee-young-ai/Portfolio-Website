@@ -13,7 +13,11 @@
     "check": "astro check",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "generate:data": "node scripts/generate-agent-data.ts",
+    "prebuild": "npm run generate:data",
+    "predev": "npm run generate:data",
+    "pretest": "npm run generate:data"
   },
   "keywords": [],
   "author": "",
@@ -32,6 +36,7 @@
     "@axe-core/playwright": "^4.12.1",
     "@cloudflare/workers-types": "^5.20260705.1",
     "@playwright/test": "^1.61.1",
+    "gray-matter": "^4.0.3",
     "typescript": "^5.9.3",
     "vitest": "^4.1.9"
   }
