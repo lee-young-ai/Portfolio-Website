@@ -1,0 +1,29 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const routes = ['/', '/work/finance-ai-agent', '/demos/ask-my-agent'];
+
+for (const path of routes) {
+  test(`renders ${path} without serious a11y violations`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator('h1')).toBeVisible();
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    const serious = results.violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? ''));
+    expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
+  });
+}
+
+test('home has no horizontal scroll at 375px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  expect(overflow).toBe(false);
+});
+
+test('nav anchor jumps to work section', async ({ page }) => {
+  await page.goto('/');
+  await page.click('nav a[href="/#work"]');
+  await expect(page.locator('#work')).toBeInViewport();
+});

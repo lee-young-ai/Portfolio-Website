@@ -1,7 +1,7 @@
 :root {
-  --bg:#faf3e8; --bg2:#f3e8d6; --card:#fffdf9; --ink:#231d18; --muted:#736a5f;
+  --bg:#faf3e8; --bg2:#f3e8d6; --card:#fffdf9; --ink:#231d18; --muted:#6b6156;
   --border:rgba(60,45,30,0.12);
-  --coral:#f0653b; --amber:#f59e0b; --violet:#8b5cf6; --indigo:#5b4be8; --teal:#0d9488;
+  --coral:#b23a0c; --amber:#9a4508; --violet:#6d3fd6; --indigo:#5b4be8; --teal:#0a6f66;
   --radius:18px;
   --font-head:'Space Grotesk', system-ui, sans-serif;
   --font-body:'DM Sans', system-ui, sans-serif;

@@ -1,10 +1,11 @@
 ---
+import { Icon } from 'astro-icon/components';
 // Animated real-project IDP pipeline (Delivery Order OCR & LLM).
 const stages = [
-  { ic: '📄', title: 'Ingest', sub: 'Telegram · multi-format PDF', bg: 'color-mix(in srgb, var(--coral) 12%, transparent)' },
-  { ic: '🔍', title: 'OCR + IDP', sub: 'Dify · computer vision', bg: 'color-mix(in srgb, var(--amber) 14%, transparent)' },
-  { ic: '🧠', title: 'LLM reasoning', sub: 'extract → validate → structure', bg: 'color-mix(in srgb, var(--violet) 14%, transparent)' },
-  { ic: '✅', title: 'ERP sync', sub: 'Activepieces · SQL Accounting', bg: 'color-mix(in srgb, var(--teal) 14%, transparent)' },
+  { icon: 'lucide:file-text', title: 'Ingest', sub: 'Telegram · multi-format PDF', bg: 'color-mix(in srgb, var(--coral) 12%, transparent)' },
+  { icon: 'lucide:scan-text', title: 'OCR + IDP', sub: 'Dify · computer vision', bg: 'color-mix(in srgb, var(--amber) 14%, transparent)' },
+  { icon: 'lucide:brain', title: 'LLM reasoning', sub: 'extract → validate → structure', bg: 'color-mix(in srgb, var(--violet) 14%, transparent)' },
+  { icon: 'lucide:circle-check-big', title: 'ERP sync', sub: 'Activepieces · SQL Accounting', bg: 'color-mix(in srgb, var(--teal) 14%, transparent)' },
 ];
 ---
 <div class="hero-art">
@@ -15,7 +16,7 @@ const stages = [
     <div class="pipe">
       {stages.map((s, i) => (
         <div class="stage" style={`animation-delay:${i * 0.6}s`}>
-          <div class="ic" style={`background:${s.bg}`} aria-hidden="true">{s.ic}</div>
+          <div class="ic" style={`background:${s.bg}`} aria-hidden="true"><Icon name={s.icon} width={18} height={18} /></div>
           <div><b>{s.title}</b><span class="mono">{s.sub}</span></div>
         </div>
       ))}
