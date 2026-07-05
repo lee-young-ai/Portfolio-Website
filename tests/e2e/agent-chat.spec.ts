@@ -1,0 +1,35 @@
+import { test, expect } from '@playwright/test';
+
+const SSE_BODY =
+  'data: {"delta":"At CR Digital I built an IDP pipeline"}\n\n' +
+  'data: {"delta":" hitting 95% accuracy."}\n\n' +
+  'data: {"done":true,"citations":["Intelligent Delivery Order OCR & LLM Pipeline"]}\n\n' +
+  'data: [DONE]\n\n';
+
+test('sends a message and renders the streamed assistant reply with citations', async ({ page }) => {
+  await page.route('**/api/agent', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/event-stream', body: SSE_BODY })
+  );
+
+  await page.goto('/demos/ask-my-agent');
+  await page.fill('#chat-input', "What's your most impactful automation?");
+  await page.click('#chat-form button[type="submit"]');
+
+  await expect(page.locator('.chat-msg.user').last()).toHaveText("What's your most impactful automation?");
+  await expect(page.locator('.chat-msg.assistant').last()).toHaveText(
+    'At CR Digital I built an IDP pipeline hitting 95% accuracy.'
+  );
+  await expect(page.locator('.chat-citations').last()).toContainText('Intelligent Delivery Order OCR & LLM Pipeline');
+});
+
+test('shows the server error message when the API returns a 4xx', async ({ page }) => {
+  await page.route('**/api/agent', (route) =>
+    route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'Rate limit reached — try again shortly.' }) })
+  );
+
+  await page.goto('/demos/ask-my-agent');
+  await page.fill('#chat-input', 'Hello');
+  await page.click('#chat-form button[type="submit"]');
+
+  await expect(page.locator('.chat-msg.assistant').last()).toHaveText('Rate limit reached — try again shortly.');
+});
