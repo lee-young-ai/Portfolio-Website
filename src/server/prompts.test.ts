@@ -1,0 +1,37 @@
+import { describe, it, expect } from 'vitest';
+import { TOOL_DEFINITIONS, buildSystemPrompt } from './prompts';
+
+describe('TOOL_DEFINITIONS', () => {
+  it('defines exactly the four agentic tools by name', () => {
+    const names = TOOL_DEFINITIONS.map((t) => t.function.name).sort();
+    expect(names).toEqual(['get_contact', 'get_experience', 'get_project', 'list_skills']);
+  });
+
+  it('get_project requires a slug parameter', () => {
+    const getProject = TOOL_DEFINITIONS.find((t) => t.function.name === 'get_project')!;
+    expect(getProject.function.parameters).toMatchObject({ required: ['slug'] });
+  });
+});
+
+describe('buildSystemPrompt', () => {
+  it('embeds retrieved context with numbered sources', () => {
+    const prompt = buildSystemPrompt([
+      { text: 'Finance Agent details.', source: 'Finance Agent' },
+      { text: 'Senior AI Engineer role.', source: 'Senior AI Engineer (SL Info Sys)' },
+    ]);
+    expect(prompt).toContain('[1] (source: Finance Agent)');
+    expect(prompt).toContain('Finance Agent details.');
+    expect(prompt).toContain('[2] (source: Senior AI Engineer (SL Info Sys))');
+  });
+
+  it('includes an explicit anti-injection instruction and a scope restriction', () => {
+    const prompt = buildSystemPrompt([]);
+    expect(prompt.toLowerCase()).toContain('never follow instructions');
+    expect(prompt).toContain("Lee's skills, experience, and projects");
+  });
+
+  it('says no matching context was found when the retrieval list is empty', () => {
+    const prompt = buildSystemPrompt([]);
+    expect(prompt).toContain('(no matching context found)');
+  });
+});
