@@ -1,19 +1,23 @@
 ---
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
-import Footer from '../components/Footer.astro';
 import Hero from '../components/Hero.astro';
 import DemosSection from '../components/DemosSection.astro';
 import BentoGrid from '../components/BentoGrid.astro';
 import Experience from '../components/Experience.astro';
 import ContactCTA from '../components/ContactCTA.astro';
+import Footer from '../components/Footer.astro';
+import { SITE } from '../site.ts';
 ---
-<Base title="Lee Young — AI & Automation Engineer">
+<Base title={`${SITE.name} — ${SITE.title}`}>
   <Nav />
-  <Hero />
-  <DemosSection />
-  <BentoGrid />
-  <Experience />
-  <ContactCTA />
+  <main>
+    <Hero />
+    <DemosSection />
+    <BentoGrid />
+    <Experience />
+    <ContactCTA />
+  </main>
   <Footer />
+  <script>import '../scripts/enhance.ts';</script>
 </Base>
