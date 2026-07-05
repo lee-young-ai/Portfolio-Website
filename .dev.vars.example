@@ -1,0 +1,4 @@
+# Local secrets template for Plan 2 (Cloudflare Worker). Copy to .dev.vars (git-ignored).
+# Phase 1 (this site) needs no secrets.
+# TURNSTILE_SECRET_KEY=
+# AI_GATEWAY_TOKEN=
