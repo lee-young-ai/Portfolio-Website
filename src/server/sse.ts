@@ -27,19 +27,39 @@ export function createSseStream(
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   const reader = upstream.getReader();
+  let buffer = '';
 
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
-      const { done, value } = await reader.read();
-      if (done) {
-        controller.enqueue(encoder.encode(sseEvent({ done: true, ...final })));
-        controller.enqueue(encoder.encode('data: [DONE]\n\n'));
-        controller.close();
+      // Loop internally rather than returning after a partial-line read: a
+      // ReadableStream's underlying source is not guaranteed to have pull()
+      // re-invoked automatically just because desiredSize is still positive,
+      // so we must keep draining the upstream reader ourselves until we
+      // either have a complete line to emit or the upstream is done.
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          buffer += decoder.decode();
+          if (buffer) {
+            for (const delta of extractDelta(buffer)) {
+              if (delta) controller.enqueue(encoder.encode(sseEvent({ delta })));
+            }
+            buffer = '';
+          }
+          controller.enqueue(encoder.encode(sseEvent({ done: true, ...final })));
+          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+          controller.close();
+          return;
+        }
+        buffer += decoder.decode(value, { stream: true });
+        const lastNewline = buffer.lastIndexOf('\n');
+        if (lastNewline === -1) continue;
+        const completeText = buffer.slice(0, lastNewline + 1);
+        buffer = buffer.slice(lastNewline + 1);
+        for (const delta of extractDelta(completeText)) {
+          if (delta) controller.enqueue(encoder.encode(sseEvent({ delta })));
+        }
         return;
-      }
-      const chunkText = decoder.decode(value, { stream: true });
-      for (const delta of extractDelta(chunkText)) {
-        if (delta) controller.enqueue(encoder.encode(sseEvent({ delta })));
       }
     },
   });

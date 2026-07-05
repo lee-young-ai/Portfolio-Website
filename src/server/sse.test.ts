@@ -61,4 +61,11 @@ describe('createSseStream', () => {
       'data: {"delta":"Hello"}\n\n' + 'data: {"delta":" world"}\n\n' + 'data: {"done":true,"citations":["Finance Agent"]}\n\n' + 'data: [DONE]\n\n'
     );
   });
+
+  it('recovers a delta split across two chunks at a non-line boundary', async () => {
+    const upstream = streamFromChunks(['data: {"resp', 'onse":"Hello"}\n']);
+    const sse = createSseStream(upstream, extractWorkersAiDelta, { citations: [] });
+    const text = await collectText(sse);
+    expect(text).toContain('data: {"delta":"Hello"}\n\n');
+  });
 });
