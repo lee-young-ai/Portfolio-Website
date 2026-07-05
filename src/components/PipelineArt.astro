@@ -1,0 +1,43 @@
+---
+// Animated real-project IDP pipeline (Delivery Order OCR & LLM).
+const stages = [
+  { ic: '📄', title: 'Ingest', sub: 'Telegram · multi-format PDF', bg: 'rgba(240,101,59,.12)' },
+  { ic: '🔍', title: 'OCR + IDP', sub: 'Dify · computer vision', bg: 'rgba(245,158,11,.14)' },
+  { ic: '🧠', title: 'LLM reasoning', sub: 'extract → validate → structure', bg: 'rgba(139,92,246,.14)' },
+  { ic: '✅', title: 'ERP sync', sub: 'Activepieces · SQL Accounting', bg: 'rgba(13,148,136,.14)' },
+];
+---
+<div class="hero-art">
+  <span class="chip fc1">agent: reasoning…</span>
+  <span class="chip fc2">GRN + PI → SQL Acc ✓</span>
+  <div class="netcard">
+    <div class="top"><i style="background:#f0653b"></i><i style="background:#f59e0b"></i><i style="background:#16a34a"></i><span class="mono t">delivery_order_pipeline</span></div>
+    <div class="pipe">
+      {stages.map((s, i) => (
+        <div class="stage" style={`animation-delay:${i * 0.6}s`}>
+          <div class="ic" style={`background:${s.bg}`} aria-hidden="true">{s.ic}</div>
+          <div><b>{s.title}</b><span class="mono">{s.sub}</span></div>
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+<style>
+  .hero-art{position:relative}
+  .netcard{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:16px;box-shadow:0 20px 50px rgba(60,45,30,.10)}
+  .top{display:flex;gap:6px;padding:2px 4px 14px;align-items:center}
+  .top i{width:11px;height:11px;border-radius:50%;display:inline-block}
+  .top .t{margin-left:8px;font-size:11px;color:var(--muted)}
+  .pipe{display:flex;flex-direction:column;gap:10px}
+  .stage{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid var(--border);border-radius:12px;background:var(--bg2);position:relative;animation:flow 2.4s linear infinite}
+  .stage .ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:16px;flex:0 0 auto}
+  .stage b{font-family:var(--font-head);font-size:14px;display:block}
+  .stage span{font-size:11px;color:var(--muted)}
+  .stage::after{content:"▼";position:absolute;bottom:-14px;left:24px;font-size:10px;color:var(--coral);opacity:.6}
+  .stage:last-child::after{display:none}
+  @keyframes flow{0%,100%{box-shadow:0 0 0 0 rgba(240,101,59,0)}50%{box-shadow:0 0 0 3px rgba(240,101,59,.18)}}
+  .chip{position:absolute;font-family:var(--font-mono);font-size:11.5px;background:var(--card);border:1px solid var(--border);padding:5px 10px;border-radius:9px;box-shadow:0 6px 16px rgba(60,45,30,.08);z-index:2}
+  .fc1{top:-14px;right:-12px;color:var(--indigo)}
+  .fc2{bottom:-14px;left:-14px;color:var(--teal)}
+  @media(max-width:880px){.hero-art{display:none}}
+</style>

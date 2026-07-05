@@ -1,0 +1,57 @@
+---
+import { SITE } from '../site.ts';
+import PipelineArt from './PipelineArt.astro';
+const stats = [
+  { b: '95%', s: 'IDP extraction accuracy' },
+  { b: '90%', s: 'ops efficiency gained' },
+  { b: '99.9%', s: 'automation uptime' },
+];
+---
+<header>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="wrap grid">
+    <div>
+      <span class="avail"><span class="dot"></span> Open to AI &amp; Automation roles · {SITE.location}</span>
+      <div class="eyebrow" style="margin-top:20px">{SITE.title}</div>
+      <h1>I build <span class="grad">Agentic AI</span> that reads documents, reasons &amp; runs the workflow.</h1>
+      <p class="sub">{SITE.tagline} Three of them are live below — try them now.</p>
+      <div class="promptbar">
+        <span class="mono">&gt;_ ask my Finance AI Agent anything</span><span class="caret"></span>
+        <span class="go mono">▶ run</span>
+      </div>
+      <div class="cta">
+        <a class="btn btn-primary" href="#demos">Try the live demos →</a>
+        <a class="btn btn-ghost" href="#work">View case studies</a>
+      </div>
+      <div class="stats">
+        {stats.map((x) => <div class="stat"><b>{x.b}</b><span>{x.s}</span></div>)}
+      </div>
+    </div>
+    <PipelineArt />
+  </div>
+</header>
+<style>
+  header{position:relative;padding:150px 0 84px;overflow:hidden}
+  .blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:.55;z-index:0}
+  .b1{width:480px;height:480px;background:#ffcf8a;top:-100px;left:-80px;animation:f1 16s ease-in-out infinite}
+  .b2{width:420px;height:420px;background:#ffb0a0;top:20px;right:-100px;animation:f2 19s ease-in-out infinite}
+  .b3{width:340px;height:340px;background:#cdb8ff;bottom:-150px;left:38%;animation:f1 22s ease-in-out infinite}
+  @keyframes f1{50%{transform:translate(40px,-30px) scale(1.1)}}
+  @keyframes f2{50%{transform:translate(-40px,30px) scale(1.08)}}
+  .grid{position:relative;z-index:1;display:grid;grid-template-columns:1.12fr .88fr;gap:40px;align-items:center}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+  h1{font-size:clamp(2.5rem,5.6vw,4.3rem);font-weight:700;max-width:16ch;margin:20px 0 20px}
+  .sub{font-size:clamp(1rem,2vw,1.2rem);color:var(--muted);max-width:52ch;margin-bottom:24px}
+  .promptbar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 12px;max-width:460px;margin-bottom:26px;box-shadow:0 8px 24px rgba(60,45,30,.06)}
+  .promptbar .mono{color:var(--muted);font-size:13.5px}
+  .caret{width:2px;height:16px;background:var(--coral);animation:blink 1s step-end infinite}
+  @keyframes blink{50%{opacity:0}}
+  .go{margin-left:auto;background:var(--ink);color:#fff;border-radius:9px;padding:7px 12px;font-size:12px}
+  .cta{display:flex;gap:14px;flex-wrap:wrap}
+  .stats{display:flex;gap:30px;margin-top:44px;flex-wrap:wrap}
+  .stat b{font-family:var(--font-head);font-size:28px;display:block}
+  .stat span{color:var(--muted);font-size:12.5px}
+  .avail{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);border:1px solid var(--border);padding:6px 13px;border-radius:100px;background:rgba(255,255,255,.6)}
+  .dot{width:8px;height:8px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 0 rgba(22,163,74,.5);animation:pulse 2s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(22,163,74,0)}}
+</style>
