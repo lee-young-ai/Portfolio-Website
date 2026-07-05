@@ -1,0 +1,58 @@
+---
+import Base from '../../layouts/Base.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+import { SITE } from '../../site.ts';
+
+export function getStaticPaths() {
+  const demos = {
+    'ask-my-agent': {
+      title: 'Ask my Finance AI Agent',
+      badge: 'Demo 01 — Agentic RAG',
+      blurb: 'A retrieval-augmented, tool-calling agent grounded in my real résumé and projects.',
+      stack: ['RAG grounding', 'Vector embeddings + Vectorize', 'Agentic tool-calling', 'Token streaming', 'Grounded citations', 'Guardrails / injection defense', 'Cloudflare AI Gateway (cache, analytics, fallback)', 'Workers AI — Llama 3.3'],
+      status: 'Live version launching shortly — wired to Cloudflare Workers AI.',
+    },
+    'idp': {
+      title: 'Document → structured data',
+      badge: 'Demo 02 — IDP',
+      blurb: 'Paste an invoice or delivery order; the model extracts clean, structured JSON — the same idea behind my 95%-accuracy production IDP pipeline.',
+      stack: ['Vision/text LLM extraction', 'Schema-constrained JSON output', 'Streaming results', 'No OCR server needed'],
+      status: 'Coming in Phase 2.',
+    },
+    'automation-blueprint': {
+      title: 'Workflow → automation blueprint',
+      badge: 'Demo 03 — Agent',
+      blurb: 'Describe a manual task and get a runnable automation plan (steps, tools, triggers) in n8n / Activepieces style.',
+      stack: ['Task decomposition', 'Tool selection reasoning', 'Structured plan output'],
+      status: 'Coming in Phase 2.',
+    },
+  } as const;
+  return Object.entries(demos).map(([slug, demo]) => ({ params: { slug }, props: { demo } }));
+}
+const { demo } = Astro.props;
+---
+<Base title={`${demo.title} — Live AI Demo — ${SITE.name}`} description={demo.blurb}>
+  <Nav />
+  <main class="wrap article">
+    <a class="back" href="/#demos">← Back to demos</a>
+    <span class="tag mono">{demo.badge}</span>
+    <h1>{demo.title}</h1>
+    <p class="blurb">{demo.blurb}</p>
+    <div class="status mono">{demo.status}</div>
+    <h2>Under the hood</h2>
+    <ul class="stack">{demo.stack.map((s) => <li class="mono">{s}</li>)}</ul>
+  </main>
+  <Footer />
+</Base>
+<style>
+  .article{padding:120px 24px 80px;max-width:760px}
+  .back{color:var(--muted);font-size:14px}
+  .tag{display:block;color:var(--coral);margin-top:24px}
+  h1{font-size:clamp(2rem,5vw,3rem);font-weight:700;margin:8px 0 14px}
+  .blurb{color:var(--muted);font-size:1.1rem;max-width:60ch}
+  .status{display:inline-block;margin:20px 0;padding:8px 14px;border:1px solid var(--border);border-radius:100px;background:rgba(255,255,255,.6);color:var(--indigo);font-size:13px}
+  h2{font-size:1.3rem;margin:24px 0 12px}
+  .stack{list-style:none;display:flex;flex-wrap:wrap;gap:9px}
+  .stack li{font-size:12.5px;background:rgba(255,255,255,.7);border:1px solid var(--border);padding:6px 12px;border-radius:9px}
+</style>
