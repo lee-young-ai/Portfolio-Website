@@ -42,18 +42,52 @@ const { slug } = Astro.params;
     <p class="blurb">{demo.blurb}</p>
     <div class="status mono">{demo.status}</div>
     {slug === 'ask-my-agent' && (
-      <div id="chat-widget" class="chat-widget">
-        <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
-        <div id="chat-status" class="chat-status mono"></div>
+      <div id="chat-widget" class="chatcard">
+        <div class="chatcard-head">
+          <div class="avatar" aria-hidden="true">LY</div>
+          <div class="head-meta">
+            <div class="head-name">Finance AI Agent</div>
+            <div class="head-sub"><span class="dot"></span> Online · Cloudflare Workers AI</div>
+          </div>
+          <span class="head-badge mono">● live</span>
+        </div>
+        <div id="chat-messages" class="chat-messages" aria-live="polite">
+          <div id="chat-empty" class="chat-empty">
+            <div class="empty-icon" aria-hidden="true">💬</div>
+            <div class="empty-title">Ask about a real project</div>
+            <div class="empty-sub">Grounded answers, cited sources — try a prompt:</div>
+            <div class="chips">
+              <button type="button" class="chip mono" data-prompt="What's your biggest impact?">Biggest impact?</button>
+              <button type="button" class="chip mono" data-prompt="List your technical skills">List your skills</button>
+              <button type="button" class="chip mono" data-prompt="What accuracy did your IDP pipeline reach?">IDP accuracy?</button>
+            </div>
+          </div>
+        </div>
         <form id="chat-form" class="chat-form">
           <input id="chat-input" type="text" placeholder="Ask about my experience or projects…" autocomplete="off" required />
-          <div class="cf-turnstile" data-sitekey="1x00000000000000000000AA"></div>
-          <button type="submit" class="btn btn-primary">Send</button>
+          <div class="cf-turnstile" data-sitekey="1x00000000000000000000AA" data-appearance="interaction-only" data-callback="onTurnstileVerified"></div>
+          <span id="verify-badge" class="verify-badge mono" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="12" height="12"><path d="M20 6L9 17l-5-5"></path></svg>
+            Verified
+          </span>
+          <button type="submit" class="send" aria-label="Send message">→</button>
         </form>
       </div>
     )}
-    <h2>Under the hood</h2>
-    <ul class="stack">{demo.stack.map((s) => <li class="mono">{s}</li>)}</ul>
+    {slug === 'ask-my-agent' ? (
+      <>
+        <div class="how-head">
+          <h2>Under the hood</h2>
+          <button type="button" id="how-toggle" class="how-toggle mono">▾ show details</button>
+        </div>
+        <ul id="how-stack" class="stack" hidden>{demo.stack.map((s) => <li class="mono">{s}</li>)}</ul>
+      </>
+    ) : (
+      <>
+        <h2>Under the hood</h2>
+        <ul class="stack">{demo.stack.map((s) => <li class="mono">{s}</li>)}</ul>
+      </>
+    )}
   </main>
   <Footer />
 </Base>
@@ -67,16 +101,51 @@ const { slug } = Astro.params;
   h2{font-size:1.3rem;margin:24px 0 12px}
   .stack{list-style:none;display:flex;flex-wrap:wrap;gap:9px}
   .stack li{font-size:12.5px;background:rgba(255,255,255,.7);border:1px solid var(--border);padding:6px 12px;border-radius:9px}
-  .chat-widget{margin:24px 0 32px;border:1px solid var(--border);border-radius:16px;background:var(--card);padding:16px;box-shadow:0 8px 24px rgba(60,45,30,.05)}
-  .chat-messages{max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
-  .chat-msg{padding:10px 13px;border-radius:11px;max-width:88%;font-size:14.5px;white-space:pre-wrap}
-  .chat-msg.user{background:color-mix(in srgb, var(--indigo) 10%, transparent);border:1px solid color-mix(in srgb, var(--indigo) 25%, transparent);align-self:flex-end}
-  .chat-msg.assistant{background:#fff;border:1px solid var(--border);align-self:flex-start}
-  .chat-citations{font-size:11.5px;color:var(--coral-text);margin:-4px 0 4px 4px}
-  .chat-status{min-height:18px;font-size:12.5px;color:var(--muted);margin-bottom:6px}
-  .chat-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .chat-form input{flex:1;min-width:180px;border:1px solid var(--border);border-radius:11px;padding:11px 14px;font-family:inherit;font-size:14px;background:#fff}
+  .chatcard{border:1px solid var(--border);border-radius:20px;background:var(--card);box-shadow:0 10px 30px rgba(60,45,30,.08);overflow:hidden;margin:24px 0 32px}
+  .chatcard-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#fff,var(--card))}
+  .avatar{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--coral),var(--amber));display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--font-head);font-weight:700;font-size:14px;flex:0 0 auto}
+  .head-meta{flex:1}
+  .head-name{font-weight:600;font-size:14px}
+  .head-sub{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+  .head-sub .dot{width:6px;height:6px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 0 rgba(22,163,74,.5);animation:chatpulse 2s infinite}
+  @keyframes chatpulse{70%{box-shadow:0 0 0 6px rgba(22,163,74,0)}}
+  .head-badge{font-size:10.5px;color:var(--indigo);border:1px solid color-mix(in srgb, var(--indigo) 30%, transparent);background:color-mix(in srgb, var(--indigo) 8%, transparent);padding:4px 9px;border-radius:100px}
+
+  .chat-messages{max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:18px;background:var(--bg2)}
+  .chat-empty{margin:auto;text-align:center;padding:10px 12px 4px;max-width:320px}
+  .empty-icon{font-size:24px;margin-bottom:8px}
+  .empty-title{font-weight:600;font-size:14px;margin-bottom:4px}
+  .empty-sub{color:var(--muted);font-size:12.5px;margin-bottom:16px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .chip{background:var(--card);border:1px solid var(--border);padding:7px 12px;border-radius:100px;cursor:pointer;transition:.15s;color:var(--ink);font-size:11.5px}
+  .chip:hover{border-color:var(--coral);color:var(--coral-text)}
+
+  .msg-row{display:flex;gap:9px;max-width:88%}
+  .msg-row.user{align-self:flex-end;flex-direction:row-reverse}
+  .msg-row.assistant{align-self:flex-start}
+  .msg-avatar{width:24px;height:24px;border-radius:7px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:11px;font-family:var(--font-head);font-weight:700;color:#fff}
+  .msg-avatar.assistant{background:linear-gradient(135deg,var(--coral),var(--amber))}
+  .msg-avatar.user{background:var(--indigo)}
+  .chat-msg{padding:10px 13px;border-radius:13px;font-size:13.5px;line-height:1.5;white-space:pre-wrap}
+  .chat-msg.assistant{background:var(--card);border:1px solid var(--border);border-radius:13px 13px 13px 3px}
+  .chat-msg.user{background:linear-gradient(135deg,var(--indigo),color-mix(in srgb, var(--indigo) 70%, var(--violet)));color:#fff;border-radius:13px 13px 3px 13px}
+  .typing-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--muted);margin:0 1.5px;animation:chatblink 1.2s infinite}
+  .typing-dot:nth-child(2){animation-delay:.2s}
+  .typing-dot:nth-child(3){animation-delay:.4s}
+  @keyframes chatblink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+  .chat-citations{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 0 33px}
+  .chat-citations .cite{font-size:10px;color:var(--teal-text);background:color-mix(in srgb, var(--teal) 8%, transparent);border:1px solid color-mix(in srgb, var(--teal) 25%, transparent);padding:3px 7px;border-radius:100px}
+
+  .chat-form{display:flex;gap:8px;align-items:center;padding:14px 16px;border-top:1px solid var(--border);background:var(--card)}
+  .chat-form input{flex:1;border:1px solid var(--border);border-radius:11px;padding:11px 14px;font-family:inherit;font-size:13.5px;background:#fff}
   .chat-form input:focus{outline:2px solid var(--indigo);outline-offset:0}
+  .verify-badge{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--teal-text);white-space:nowrap}
+  .send{width:40px;height:40px;border-radius:11px;border:none;background:linear-gradient(135deg,var(--coral),var(--amber));color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
+  .send:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
+
+  .how-head{display:flex;align-items:center;justify-content:space-between;margin-top:28px}
+  .how-head h2{font-size:15px;margin:0}
+  .how-toggle{font-size:11px;color:var(--muted);background:none;border:none;cursor:pointer;padding:4px}
 </style>
 {slug === 'ask-my-agent' && (
   <>
