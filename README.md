@@ -37,5 +37,22 @@ After deploying, smoke-check the live site:
 - [ ] Load `https://lee-young.pages.dev`, scroll all sections, click a work tile and a demo teaser.
 - [ ] Run Lighthouse (Chrome DevTools) on the deployed home page. Targets: Performance ≥ 90, Accessibility ≥ 95, SEO ≥ 95. Note any gaps as follow-ups.
 
+## Demo 01 (live AI agent) setup
+
+One-time Cloudflare resource provisioning (already done for this deployment; kept here for reference / disaster recovery):
+
+1. `npx wrangler vectorize create lee-young-rag --dimensions=768 --metric=cosine`
+2. `npx wrangler d1 create lee-young-rag-db` → paste `database_id` into `wrangler.toml`
+3. `npx wrangler d1 migrations apply lee-young-rag-db --local` and `--remote`
+4. `npx wrangler kv namespace create RATE_LIMIT_KV` (+ `--preview`) → paste both ids into `wrangler.toml`
+5. Create an AI Gateway named `lee-young-gateway` in the Cloudflare dashboard
+6. `npx wrangler pages project create lee-young --production-branch=master` (if the Pages project doesn't exist yet)
+7. `wrangler pages secret put TURNSTILE_SECRET` / `SEED_SECRET` (use a real random string for `SEED_SECRET`, not a placeholder)
+8. Seed the corpus (see Task 16 verification): `curl -X POST https://lee-young.pages.dev/api/admin/seed-corpus -H "X-Seed-Secret: <your SEED_SECRET>"`
+9. Re-run seeding any time `src/content/` changes (idempotent, safe to re-run).
+
+### Before going live with real bot protection
+Swap the Turnstile test keys for real ones: register a widget at the Cloudflare dashboard (Turnstile → Add Site), update the `data-sitekey` in `src/pages/demos/[slug].astro`'s chat widget markup, and re-run step 7 above with the real secret key.
+
 ## Architecture
 See `docs/superpowers/specs/` and `docs/superpowers/plans/`.
