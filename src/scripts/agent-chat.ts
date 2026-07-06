@@ -11,24 +11,42 @@ function el<T extends HTMLElement>(id: string): T {
   return found as T;
 }
 
-function appendMessage(role: 'user' | 'assistant', text: string): HTMLElement {
-  const list = el<HTMLDivElement>('chat-messages');
-  const bubble = document.createElement('div');
-  bubble.className = `chat-msg ${role}`;
-  bubble.textContent = text;
-  list.appendChild(bubble);
-  list.scrollTop = list.scrollHeight;
-  return bubble;
+function hideEmptyState() {
+  const empty = document.getElementById('chat-empty');
+  if (empty) empty.hidden = true;
 }
 
-function setStatus(text: string) {
-  el<HTMLDivElement>('chat-status').textContent = text;
+function appendMessage(role: 'user' | 'assistant', text: string): HTMLElement {
+  hideEmptyState();
+  const list = el<HTMLDivElement>('chat-messages');
+
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = `msg-avatar ${role}`;
+  avatar.textContent = role === 'user' ? 'Y' : 'LY';
+  avatar.setAttribute('aria-hidden', 'true');
+
+  const bubble = document.createElement('div');
+  bubble.className = `chat-msg ${role}`;
+  if (text) {
+    bubble.textContent = text;
+  } else {
+    bubble.innerHTML =
+      '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+  }
+
+  row.appendChild(avatar);
+  row.appendChild(bubble);
+  list.appendChild(row);
+  list.scrollTop = list.scrollHeight;
+  return bubble;
 }
 
 async function sendMessage(message: string, turnstileToken: string) {
   appendMessage('user', message);
   const assistantBubble = appendMessage('assistant', '');
-  setStatus('Thinking…');
 
   const res = await fetch('/api/agent', {
     method: 'POST',
@@ -38,7 +56,6 @@ async function sendMessage(message: string, turnstileToken: string) {
 
   if (!res.ok || !res.body) {
     const err = await res.json().catch(() => ({ error: 'Something went wrong.' }));
-    setStatus('');
     assistantBubble.textContent = (err as { error?: string }).error ?? 'Something went wrong. Please try again.';
     return;
   }
@@ -47,7 +64,6 @@ async function sendMessage(message: string, turnstileToken: string) {
   const decoder = new TextDecoder();
   let full = '';
   let buffer = '';
-  setStatus('');
 
   while (true) {
     const { done, value } = await reader.read();
@@ -68,10 +84,15 @@ async function sendMessage(message: string, turnstileToken: string) {
           el<HTMLDivElement>('chat-messages').scrollTop = el<HTMLDivElement>('chat-messages').scrollHeight;
         }
         if (parsed.done && Array.isArray(parsed.citations) && parsed.citations.length > 0) {
-          const cite = document.createElement('div');
-          cite.className = 'chat-citations mono';
-          cite.textContent = `Sources: ${parsed.citations.join(', ')}`;
-          assistantBubble.after(cite);
+          const citeContainer = document.createElement('div');
+          citeContainer.className = 'chat-citations';
+          for (const source of parsed.citations as string[]) {
+            const chip = document.createElement('span');
+            chip.className = 'cite';
+            chip.textContent = source;
+            citeContainer.appendChild(chip);
+          }
+          assistantBubble.parentElement?.after(citeContainer);
         }
       } catch {
         // Ignore a malformed frame rather than breaking the whole stream render.
@@ -83,17 +104,49 @@ async function sendMessage(message: string, turnstileToken: string) {
   state.history.push({ role: 'assistant', content: full });
 }
 
+function submitMessage() {
+  const input = el<HTMLInputElement>('chat-input');
+  const message = input.value.trim();
+  if (!message) return;
+  input.value = '';
+  const tokenInput = document.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]');
+  void sendMessage(message, tokenInput?.value ?? '');
+}
+
 if (typeof document !== 'undefined') {
   const form = document.getElementById('chat-form');
   if (form) {
-    form.addEventListener('submit', async (e) => {
+    form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const input = el<HTMLInputElement>('chat-input');
-      const message = input.value.trim();
-      if (!message) return;
-      input.value = '';
-      const tokenInput = document.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]');
-      await sendMessage(message, tokenInput?.value ?? '');
+      submitMessage();
     });
   }
+
+  document.querySelectorAll<HTMLButtonElement>('.chip[data-prompt]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const input = el<HTMLInputElement>('chat-input');
+      input.value = chip.dataset.prompt ?? '';
+      submitMessage();
+    });
+  });
+
+  const howToggle = document.getElementById('how-toggle');
+  const howStack = document.getElementById('how-stack');
+  if (howToggle && howStack) {
+    howToggle.addEventListener('click', () => {
+      const isHidden = howStack.hasAttribute('hidden');
+      if (isHidden) {
+        howStack.removeAttribute('hidden');
+        howToggle.textContent = '▴ hide details';
+      } else {
+        howStack.setAttribute('hidden', '');
+        howToggle.textContent = '▾ show details';
+      }
+    });
+  }
+
+  (window as unknown as { onTurnstileVerified?: () => void }).onTurnstileVerified = () => {
+    const badge = document.getElementById('verify-badge');
+    if (badge) badge.hidden = false;
+  };
 }
