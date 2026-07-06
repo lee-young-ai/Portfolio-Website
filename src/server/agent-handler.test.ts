@@ -132,4 +132,17 @@ describe('handleAgentRequest', () => {
     expect(res.status).toBe(200);
     expect(waitUntil).toHaveBeenCalled();
   });
+
+  it('returns a clean 500 JSON error (not the raw error) when the model call throws partway through', async () => {
+    const { env } = makeEnv({
+      aiRun: (_model, input) => {
+        if ((input as { text?: string[] }).text) return { data: [[0.1, 0.2]] };
+        throw new Error('Unexpected token in JSON at position 0');
+      },
+    });
+    const res = await handleAgentRequest(makeRequest({ message: 'Hi there', turnstileToken: 't' }), env, content, vi.fn());
+    expect(res.status).toBe(500);
+    const json = await res.json();
+    expect(json).toEqual({ error: 'Something went wrong. Please try again.' });
+  });
 });

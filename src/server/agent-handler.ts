@@ -70,36 +70,40 @@ export async function handleAgentRequest(
     return jsonError(400, guardrail.reason);
   }
 
-  const [queryEmbedding] = await embed(env.AI, env.AI_GATEWAY_ID, [body.message]);
-  const retrieved = await retrieve(env.VECTORIZE, queryEmbedding, RETRIEVAL_TOP_K);
-  const systemPrompt = buildSystemPrompt(retrieved);
+  try {
+    const [queryEmbedding] = await embed(env.AI, env.AI_GATEWAY_ID, [body.message]);
+    const retrieved = await retrieve(env.VECTORIZE, queryEmbedding, RETRIEVAL_TOP_K);
+    const systemPrompt = buildSystemPrompt(retrieved);
 
-  const history = body.history ?? [];
-  const baseMessages: ChatMessage[] = [{ role: 'system', content: systemPrompt }, ...history, { role: 'user', content: body.message }];
+    const history = body.history ?? [];
+    const baseMessages: ChatMessage[] = [{ role: 'system', content: systemPrompt }, ...history, { role: 'user', content: body.message }];
 
-  const decision = await generateText(env.AI, env.AI_GATEWAY_ID, env.LLM_MODEL, baseMessages, TOOL_DEFINITIONS);
+    const decision = await generateText(env.AI, env.AI_GATEWAY_ID, env.LLM_MODEL, baseMessages, TOOL_DEFINITIONS);
 
-  let finalMessages: ChatMessage[] = baseMessages;
-  let usedTool: string | null = null;
+    let finalMessages: ChatMessage[] = baseMessages;
+    let usedTool: string | null = null;
 
-  if (decision.toolCalls.length > 0) {
-    const call = decision.toolCalls[0];
-    const toolResult = executeTool(call.name, call.arguments, content);
-    usedTool = call.name;
-    finalMessages = [
-      ...baseMessages,
-      { role: 'assistant', content: `Calling tool ${call.name}` },
-      { role: 'tool', name: call.name, content: JSON.stringify(toolResult) },
-    ];
+    if (decision.toolCalls.length > 0) {
+      const call = decision.toolCalls[0];
+      const toolResult = executeTool(call.name, call.arguments, content);
+      usedTool = call.name;
+      finalMessages = [
+        ...baseMessages,
+        { role: 'assistant', content: `Calling tool ${call.name}` },
+        { role: 'tool', name: call.name, content: JSON.stringify(toolResult) },
+      ];
+    }
+
+    const stream = await generateStream(env.AI, env.AI_GATEWAY_ID, env.LLM_MODEL, finalMessages);
+    const citations = retrieved.map((r) => r.source);
+    const sse = createSseStream(stream, extractWorkersAiDelta, { citations });
+
+    waitUntil(logUsage(env.DB, { ip, messageLength: body.message.length, usedTool, rateLimited: false, guardrailBlocked: false }));
+
+    return new Response(sse, {
+      headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' },
+    });
+  } catch {
+    return jsonError(500, 'Something went wrong. Please try again.');
   }
-
-  const stream = await generateStream(env.AI, env.AI_GATEWAY_ID, env.LLM_MODEL, finalMessages);
-  const citations = retrieved.map((r) => r.source);
-  const sse = createSseStream(stream, extractWorkersAiDelta, { citations });
-
-  waitUntil(logUsage(env.DB, { ip, messageLength: body.message.length, usedTool, rateLimited: false, guardrailBlocked: false }));
-
-  return new Response(sse, {
-    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' },
-  });
 }
