@@ -33,3 +33,22 @@ test('shows the server error message when the API returns a 4xx', async ({ page 
 
   await expect(page.locator('.chat-msg.assistant').last()).toHaveText('Rate limit reached — try again shortly.');
 });
+
+test('clicking a suggested prompt chip auto-fills and submits without a separate send action', async ({ page }) => {
+  await page.route('**/api/agent', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/event-stream',
+      body: 'data: {"delta":"Sure — here you go."}\n\ndata: {"done":true,"citations":[]}\n\ndata: [DONE]\n\n',
+    })
+  );
+
+  await page.goto('/demos/ask-my-agent');
+  await expect(page.locator('#chat-empty')).toBeVisible();
+
+  await page.click('.chip[data-prompt="List your technical skills"]');
+
+  await expect(page.locator('#chat-empty')).toBeHidden();
+  await expect(page.locator('.chat-msg.user').last()).toHaveText('List your technical skills');
+  await expect(page.locator('.chat-msg.assistant').last()).toHaveText('Sure — here you go.');
+});
