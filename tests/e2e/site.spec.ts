@@ -27,3 +27,17 @@ test('nav anchor jumps to work section', async ({ page }) => {
   await page.click('nav a[href="/#work"]');
   await expect(page.locator('#work')).toBeInViewport();
 });
+
+test('ask-my-agent article is wider than the idp article', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  await page.goto('/demos/ask-my-agent');
+  const wideWidth = await page.locator('main.article').evaluate((el) => el.getBoundingClientRect().width);
+
+  await page.goto('/demos/idp');
+  const narrowWidth = await page.locator('main.article').evaluate((el) => el.getBoundingClientRect().width);
+
+  expect(wideWidth).toBeGreaterThan(narrowWidth);
+  expect(Math.round(narrowWidth)).toBe(760);
+  expect(Math.round(wideWidth)).toBe(980);
+});
