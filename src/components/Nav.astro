@@ -20,9 +20,10 @@ const links = [
   nav{position:fixed;top:0;left:0;right:0;z-index:50;backdrop-filter:blur(12px);background:color-mix(in srgb, var(--bg) 75%, transparent);border-bottom:1px solid var(--border)}
   .bar{display:flex;align-items:center;justify-content:space-between;height:62px}
   .logo{font-family:var(--font-head);font-weight:700;font-size:19px;display:flex;align-items:center;gap:8px}
-  .chip{font-family:var(--font-mono);font-size:11px;color:#fff;background:var(--ink);padding:2px 7px;border-radius:6px}
-  .links{display:flex;gap:30px;font-size:14.5px;color:var(--muted)}
-  .links a:hover,.links a[aria-current="true"]{color:var(--ink)}
-  .resume{padding:8px 16px;font-size:14px;min-height:auto}
+  .chip{font-family:var(--font-mono);font-size:11px;color:var(--card);background:var(--ink);padding:2px 7px;border-radius:6px}
+  .links{display:flex;gap:30px;font-size:14px;color:var(--muted)}
+  .links a{padding:12px 2px;min-height:44px;display:inline-flex;align-items:center;border-bottom:2px solid transparent}
+  .links a:hover,.links a[aria-current="true"]{color:var(--ink);border-bottom-color:var(--coral)}
+  .resume{padding:12px 16px;font-size:14px}
   @media(max-width:720px){.links{display:none}}
 </style>

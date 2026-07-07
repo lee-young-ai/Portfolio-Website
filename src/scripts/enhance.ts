@@ -36,5 +36,10 @@ if (typeof document !== 'undefined') {
     navLinks.forEach((a) => a.setAttribute('aria-current', a.dataset.nav === active ? 'true' : 'false'));
   };
   update();
-  window.addEventListener('scroll', update, { passive: true });
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { update(); ticking = false; });
+  }, { passive: true });
 }

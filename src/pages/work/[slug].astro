@@ -15,7 +15,7 @@ const { Content } = await render(project);
 ---
 <Base title={`${project.data.title} — ${SITE.name}`} description={project.data.summary}>
   <Nav />
-  <main class="wrap article">
+  <main id="main" class="wrap article">
     <a class="back" href="/#work">← Back to work</a>
     <span class="tag mono">{project.data.tagline}</span>
     <h1>{project.data.title}</h1>
