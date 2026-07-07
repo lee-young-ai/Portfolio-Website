@@ -112,7 +112,7 @@ const { slug } = Astro.params;
   @keyframes chatpulse{70%{box-shadow:0 0 0 6px color-mix(in srgb, var(--teal) 0%, transparent)}}
   .head-badge{font-size:10px;color:var(--indigo);border:1px solid color-mix(in srgb, var(--indigo) 30%, transparent);background:color-mix(in srgb, var(--indigo) 8%, transparent);padding:4px 9px;border-radius:100px}
 
-  .chat-messages{max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:18px;background:var(--bg2)}
+  .chat-messages{min-height:560px;max-height:560px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:18px;background:var(--bg2)}
   .chat-empty{margin:auto;text-align:center;padding:10px 12px 4px;max-width:320px}
   .empty-icon{font-size:24px;margin-bottom:8px}
   .empty-title{font-weight:600;font-size:14px;margin-bottom:4px}
