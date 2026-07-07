@@ -138,9 +138,11 @@ if (typeof document !== 'undefined') {
       if (isHidden) {
         howStack.removeAttribute('hidden');
         howToggle.textContent = '▴ hide details';
+        howToggle.setAttribute('aria-expanded', 'true');
       } else {
         howStack.setAttribute('hidden', '');
         howToggle.textContent = '▾ show details';
+        howToggle.setAttribute('aria-expanded', 'false');
       }
     });
   }

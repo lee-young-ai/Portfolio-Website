@@ -20,6 +20,13 @@ test('sends a message and renders the streamed assistant reply with citations', 
     'At CR Digital I built an IDP pipeline hitting 95% accuracy.'
   );
   await expect(page.locator('.chat-citations').last()).toContainText('Intelligent Delivery Order OCR & LLM Pipeline');
+
+  // Regression guard: Astro's build-time style scoping does not apply to elements
+  // created via document.createElement() in agent-chat.ts. An unstyled bubble falls
+  // back to the UA default (border-radius: 0px), which text-only assertions above
+  // would never catch.
+  const borderRadius = await page.locator('.chat-msg.assistant').last().evaluate((el) => getComputedStyle(el).borderRadius);
+  expect(borderRadius).not.toBe('0px');
 });
 
 test('shows the server error message when the API returns a 4xx', async ({ page }) => {
