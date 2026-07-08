@@ -3,6 +3,9 @@ import Base from '../../layouts/Base.astro';
 import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
 import AgentFlowTrace from '../../components/AgentFlowTrace.astro';
+import IdpFlowTrace from '../../components/IdpFlowTrace.astro';
+import IdpUploadPanel from '../../components/IdpUploadPanel.astro';
+import IdpResultPanel from '../../components/IdpResultPanel.astro';
 import { SITE } from '../../site.ts';
 
 export function getStaticPaths() {
@@ -19,7 +22,7 @@ export function getStaticPaths() {
       badge: 'Demo 02 — IDP',
       blurb: 'Paste an invoice or delivery order; the model extracts clean, structured JSON — the same idea behind my 95%-accuracy production IDP pipeline.',
       stack: ['Vision/text LLM extraction', 'Schema-constrained JSON output', 'Streaming results', 'No OCR server needed'],
-      status: 'Coming in Phase 2.',
+      status: 'Live — powered by Cloudflare Workers AI vision extraction.',
     },
     'automation-blueprint': {
       title: 'Workflow → automation blueprint',
@@ -43,6 +46,18 @@ const { slug } = Astro.params;
     <p class="blurb">{demo.blurb}</p>
     <div class="status mono">{demo.status}</div>
     {slug === 'ask-my-agent' && <AgentFlowTrace />}
+    {slug === 'idp' && <IdpFlowTrace />}
+    {slug === 'idp' && (
+      <>
+        <IdpUploadPanel />
+        <div class="cf-turnstile" data-sitekey="1x00000000000000000000AA" data-appearance="interaction-only" data-callback="onIdpTurnstileVerified"></div>
+        <span id="idp-verify-badge" class="verify-badge mono" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="12" height="12"><path d="M20 6L9 17l-5-5"></path></svg>
+          Verified
+        </span>
+        <IdpResultPanel />
+      </>
+    )}
     {slug === 'ask-my-agent' && (
       <div id="chat-widget" class="chatcard">
         <div class="chatcard-head">
@@ -160,5 +175,11 @@ const { slug } = Astro.params;
   <>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <script>import '../../scripts/agent-chat.ts';</script>
+  </>
+)}
+{slug === 'idp' && (
+  <>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <script>import '../../scripts/idp-demo.ts';</script>
   </>
 )}

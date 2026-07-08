@@ -1,0 +1,95 @@
+---
+---
+<div id="idp-result" class="result" hidden>
+  <div class="summary" id="idp-summary">
+    <div class="stat"><span class="n" id="idp-stat-fields">–</span><span class="l">Fields extracted</span></div>
+    <div class="stat"><span class="n" id="idp-stat-items">–</span><span class="l">Line items</span></div>
+    <div class="stat"><span class="n" id="idp-stat-confidence">–</span><span class="l">Avg. confidence</span></div>
+    <div class="spacer"></div>
+    <div class="badge-ok" id="idp-validated-badge" hidden>✓ Totals validated</div>
+  </div>
+
+  <div class="split">
+    <div class="doc">
+      <div class="doc-header mono" id="idp-doc-name">document</div>
+      <img id="idp-doc-image" class="doc-image" alt="Uploaded document preview" />
+    </div>
+
+    <div class="fields">
+      <div class="section-title">Header</div>
+      <div class="row"><div><div class="label">Vendor</div><div class="value" id="idp-field-vendor">–</div></div><span class="conf" id="idp-conf-vendor"></span></div>
+      <div class="row"><div><div class="label">GRN / Document No.</div><div class="value" id="idp-field-documentNumber">–</div></div><span class="conf" id="idp-conf-documentNumber"></span></div>
+      <div class="row"><div><div class="label">Date</div><input class="value edit-input" id="idp-field-date" /></div><span class="conf" id="idp-conf-date"></span></div>
+
+      <div class="section-title">Line items</div>
+      <table class="table">
+        <thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead>
+        <tbody id="idp-line-items"></tbody>
+      </table>
+
+      <div class="totals">
+        <div class="total-row"><span>Subtotal</span><span id="idp-subtotal">–</span></div>
+        <div class="total-row"><span>Tax</span><span id="idp-tax">–</span></div>
+        <div class="total-row grand"><span>Grand Total</span><span id="idp-grand-total">–</span></div>
+      </div>
+
+      <div class="section-title">Validation checks</div>
+      <ul class="checks" id="idp-checks"></ul>
+
+      <div class="actions">
+        <button type="button" class="btn" id="idp-export-json">Export JSON</button>
+        <button type="button" class="btn ghost" id="idp-export-csv">Export CSV</button>
+        <button type="button" class="btn disabled" id="idp-sync-erp" disabled title="Connects to SQL Accounting in the real production pipeline">Sync to ERP →</button>
+      </div>
+      <p class="note">Low-confidence fields are editable — correcting one re-runs validation instantly.</p>
+    </div>
+  </div>
+</div>
+<p id="idp-result-error" class="result-error mono" hidden></p>
+<style>
+  .result{margin:24px 0}
+  .summary{display:flex;align-items:center;gap:24px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 18px;margin-bottom:18px;flex-wrap:wrap}
+  .stat{display:flex;flex-direction:column}
+  .stat .n{font-size:18px;font-weight:700;font-family:var(--font-head)}
+  .stat .l{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .spacer{flex:1}
+  .badge-ok{font-size:12px;font-weight:700;color:var(--teal-text)}
+  .split{display:grid;grid-template-columns:1fr 1.15fr;gap:20px}
+  @media(max-width:780px){.split{grid-template-columns:1fr}}
+  .doc{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+  .doc-header{padding:8px 14px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--border);background:var(--bg2)}
+  .doc-image{width:100%;aspect-ratio:3/4;object-fit:contain;background:var(--bg2)}
+  .fields{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px}
+  .section-title{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 0 8px}
+  .section-title:first-child{margin-top:0}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+  .row:last-child{border-bottom:none}
+  .label{font-size:11px;color:var(--muted)}
+  .value{font-weight:600;font-size:15px;font-family:var(--font-mono)}
+  .edit-input{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:14px;font-weight:600;font-family:var(--font-mono);width:140px}
+  .conf{font-size:10px;font-weight:700;padding:3px 8px;border-radius:100px}
+  .table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:13px}
+  .table th{text-align:left;font-size:10px;text-transform:uppercase;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--border)}
+  .totals{padding-top:8px}
+  .total-row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;font-family:var(--font-mono)}
+  .total-row.grand{font-size:16px;font-weight:700}
+  .actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .btn{background:linear-gradient(135deg,var(--coral),var(--amber));color:var(--card);border:none;padding:9px 16px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--ink)}
+  .btn.disabled{background:var(--bg2);color:var(--muted);cursor:not-allowed}
+  .note{font-size:11px;color:var(--muted);margin-top:8px}
+  .result-error{color:var(--coral-text);font-size:13px;margin:16px 0}
+  .result-error[hidden]{display:none}
+
+  /* :global() required: table rows and check list items are created at runtime
+     via document.createElement() in idp-demo.ts, so Astro's build-time
+     data-astro-cid-* scoping never applies to them (same reasoning as the
+     :global() rules in [slug].astro's chat styles). */
+  :global(.li-row td){padding:6px 8px;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:12px}
+  :global(.check){display:flex;gap:8px;padding:4px 0;font-size:12px;color:var(--muted)}
+  :global(.check.pass::before){content:"✓";color:var(--teal-text);font-weight:700}
+  :global(.check.warn::before){content:"!";color:var(--amber-text);font-weight:700}
+  :global(.conf-high){background:color-mix(in srgb, var(--teal) 15%, transparent);color:var(--teal-text)}
+  :global(.conf-medium){background:color-mix(in srgb, var(--amber) 18%, transparent);color:var(--amber-text)}
+  :global(.conf-low){background:color-mix(in srgb, var(--coral) 15%, transparent);color:var(--coral-text)}
+</style>

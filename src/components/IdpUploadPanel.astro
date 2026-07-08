@@ -1,0 +1,35 @@
+---
+---
+<div id="idp-upload" class="upload">
+  <label for="idp-file-input" id="idp-dropzone" class="dropzone">
+    <span class="dz-icon" aria-hidden="true">⬆</span>
+    <span class="dz-text">Drop an invoice or delivery order image, or click to choose a file</span>
+    <span class="dz-hint mono">JPG · PNG · WebP — max 5MB</span>
+  </label>
+  <input id="idp-file-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+  <div class="samples">
+    <span class="samples-label mono">or try a sample:</span>
+    <div class="sample-row">
+      <button type="button" class="sample" data-sample="clean"><img src="/idp-samples/sample-clean.jpg" alt="Clean scanned delivery order sample" /><span>Clean scan</span></button>
+      <button type="button" class="sample" data-sample="angled"><img src="/idp-samples/sample-angled.jpg" alt="Angled phone photo of an invoice sample" /><span>Phone photo</span></button>
+      <button type="button" class="sample" data-sample="messy"><img src="/idp-samples/sample-messy.jpg" alt="Messy handwritten delivery order sample" /><span>Messy note</span></button>
+    </div>
+  </div>
+  <p id="idp-upload-error" class="upload-error mono" hidden></p>
+</div>
+<style>
+  .upload{margin:24px 0}
+  .dropzone{display:flex;flex-direction:column;align-items:center;gap:6px;border:2px dashed var(--border);border-radius:16px;padding:28px 16px;cursor:pointer;text-align:center;transition:border-color .2s,background .2s}
+  .dropzone:hover,.dropzone.dragover{border-color:var(--amber);background:color-mix(in srgb, var(--amber) 6%, transparent)}
+  .dz-icon{font-size:22px}
+  .dz-text{font-size:14px;color:var(--ink)}
+  .dz-hint{font-size:11px;color:var(--muted)}
+  .samples{margin-top:16px}
+  .samples-label{font-size:11px;color:var(--muted);display:block;margin-bottom:8px}
+  .sample-row{display:flex;gap:10px;flex-wrap:wrap}
+  .sample{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px;cursor:pointer;font-size:11px;color:var(--muted);width:100px}
+  .sample:hover{border-color:var(--amber)}
+  .sample img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px}
+  .upload-error{color:var(--coral-text);font-size:12px;margin-top:10px}
+  .upload-error[hidden]{display:none}
+</style>
