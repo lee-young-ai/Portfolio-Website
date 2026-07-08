@@ -1,0 +1,72 @@
+import { test, expect } from '@playwright/test';
+
+const REVEAL_BODY =
+  'data: {"field":"summary","value":{"fieldsCount":7,"lineItemCount":1,"avgConfidencePercent":100}}\n\n' +
+  'data: {"field":"vendor","value":"Acme Trading","confidence":"high"}\n\n' +
+  'data: {"field":"documentNumber","value":"GRN-1","confidence":"high"}\n\n' +
+  'data: {"field":"date","value":"2026-07-12","confidence":"high"}\n\n' +
+  'data: {"field":"lineItems","value":[{"description":"Widget","quantity":1,"unitPrice":10,"total":10}]}\n\n' +
+  'data: {"field":"totals","value":{"subtotal":10,"tax":0.6,"grandTotal":10.6}}\n\n' +
+  'data: {"field":"checks","value":[{"id":"line-items-sum","label":"Line items sum to subtotal (10.00)","passed":true}]}\n\n' +
+  'data: {"done":true}\n\n' +
+  'data: [DONE]\n\n';
+
+test('clicking a sample document streams and renders the extracted result', async ({ page }) => {
+  await page.route('**/api/idp-extract', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/event-stream', body: REVEAL_BODY })
+  );
+
+  await page.goto('/demos/idp');
+  await page.click('.sample[data-sample="clean"]');
+
+  await expect(page.locator('#idp-result')).toBeVisible();
+  await expect(page.locator('#idp-field-vendor')).toHaveText('Acme Trading');
+  await expect(page.locator('#idp-line-items tr')).toHaveCount(1);
+  await expect(page.locator('#idp-checks li').first()).toContainText('Line items sum to subtotal');
+});
+
+test('shows the server error message when extraction fails', async ({ page }) => {
+  await page.route('**/api/idp-extract', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/event-stream',
+      body: "data: {\"done\":true,\"error\":\"Couldn't read this document — try another sample.\"}\n\ndata: [DONE]\n\n",
+    })
+  );
+
+  await page.goto('/demos/idp');
+  await page.click('.sample[data-sample="messy"]');
+
+  await expect(page.locator('#idp-result-error')).toBeVisible();
+  await expect(page.locator('#idp-result-error')).toContainText("Couldn't read this document");
+});
+
+test('editing the date field re-runs the date validation check live', async ({ page }) => {
+  await page.route('**/api/idp-extract', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/event-stream', body: REVEAL_BODY })
+  );
+
+  await page.goto('/demos/idp');
+  await page.click('.sample[data-sample="clean"]');
+  await expect(page.locator('#idp-result')).toBeVisible();
+
+  await page.fill('#idp-field-date', 'not-a-date');
+  await page.locator('#idp-field-date').blur();
+
+  await expect(page.locator('#idp-conf-date')).toHaveClass(/conf-low/);
+});
+
+test('exporting JSON triggers a file download', async ({ page }) => {
+  await page.route('**/api/idp-extract', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/event-stream', body: REVEAL_BODY })
+  );
+
+  await page.goto('/demos/idp');
+  await page.click('.sample[data-sample="clean"]');
+  await expect(page.locator('#idp-result')).toBeVisible();
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.click('#idp-export-json');
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('extracted-document.json');
+});
