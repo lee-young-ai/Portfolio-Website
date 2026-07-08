@@ -41,3 +41,14 @@ test('ask-my-agent article is wider than the idp article', async ({ page }) => {
   expect(Math.round(narrowWidth)).toBe(760);
   expect(Math.round(wideWidth)).toBe(980);
 });
+
+test('flow trace steps appear on ask-my-agent but not on idp', async ({ page }) => {
+  await page.goto('/demos/ask-my-agent');
+  await expect(page.getByText('Ask', { exact: true })).toBeVisible();
+  await expect(page.getByText('Retrieve', { exact: true })).toBeVisible();
+  await expect(page.getByText('Reason', { exact: true })).toBeVisible();
+  await expect(page.getByText('Answer', { exact: true })).toBeVisible();
+
+  await page.goto('/demos/idp');
+  await expect(page.getByText('Retrieve', { exact: true })).not.toBeVisible();
+});
