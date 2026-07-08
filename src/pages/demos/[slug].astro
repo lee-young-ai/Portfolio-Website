@@ -171,15 +171,18 @@ const { slug } = Astro.params;
   .how-head h2{font-size:15px;margin:0}
   .how-toggle{font-size:11px;color:var(--muted);background:none;border:none;cursor:pointer;padding:0 8px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
 </style>
-{slug === 'ask-my-agent' && (
-  <>
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-    <script>import '../../scripts/agent-chat.ts';</script>
-  </>
-)}
-{slug === 'idp' && (
-  <>
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-    <script>import '../../scripts/idp-demo.ts';</script>
-  </>
-)}
+{/* These three script tags are intentionally unconditional (not gated by
+   `{slug === '...' && ...}`) even though only one demo's markup exists per
+   static page. Astro's script hoisting/bundling for a getStaticPaths()
+   template keys chunks by tag position within the component rather than by
+   which conditional branch is actually live for a given generated path, so
+   two structurally-parallel conditional <script> blocks here caused their
+   bundled chunks to swap between /demos/ask-my-agent and /demos/idp in the
+   static build (each page got the other's script). Both agent-chat.ts and
+   idp-demo.ts already guard every DOM lookup with `document.getElementById`
+   + optional chaining, so loading a script whose target elements aren't on
+   the current page is a harmless no-op — making the tags unconditional
+   sidesteps the hoisting bug entirely instead of fighting it. */}
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script>import '../../scripts/agent-chat.ts';</script>
+<script>import '../../scripts/idp-demo.ts';</script>
