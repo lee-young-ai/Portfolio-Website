@@ -1,0 +1,122 @@
+import { describe, it, expect, vi } from 'vitest';
+import { handleIdpRequest } from './idp-handler';
+import type { IdpEnv } from './idp-handler';
+
+const VALID_EXTRACTION = {
+  vendor: 'Acme', documentNumber: 'GRN-1', date: '2026-07-12',
+  lineItems: [{ description: 'Widget', quantity: 1, unitPrice: 10, total: 10 }],
+  subtotal: 10, tax: 0.6, grandTotal: 10.6,
+  confidence: {
+    vendor: 'high', documentNumber: 'high', date: 'high',
+    lineItems: 'high', subtotal: 'high', tax: 'high', grandTotal: 'high',
+  },
+};
+
+function makeEnv(
+  overrides: Partial<{ aiResponse: string; turnstileOk: boolean; rateLimitOk: boolean }> = {}
+): { env: IdpEnv; dbBind: ReturnType<typeof vi.fn> } {
+  const turnstileOk = overrides.turnstileOk ?? true;
+  const rateLimitOk = overrides.rateLimitOk ?? true;
+  const kvStore = new Map<string, string>();
+
+  global.fetch = vi.fn().mockResolvedValue({ json: async () => ({ success: turnstileOk }) }) as unknown as typeof fetch;
+
+  const dbRun = vi.fn().mockResolvedValue({ success: true });
+  const dbBind = vi.fn().mockReturnValue({ run: dbRun });
+
+  const env: IdpEnv = {
+    AI: { run: vi.fn().mockResolvedValue({ response: overrides.aiResponse ?? JSON.stringify(VALID_EXTRACTION) }) },
+    DB: { prepare: vi.fn().mockReturnValue({ bind: dbBind }) },
+    RATE_LIMIT_KV: {
+      get: vi.fn(async (key: string) => (rateLimitOk ? (kvStore.get(key) ?? null) : '999')),
+      put: vi.fn(async (key: string, value: string) => {
+        kvStore.set(key, value);
+      }),
+    },
+    TURNSTILE_SECRET: 'test-secret',
+    AI_GATEWAY_ID: 'test-gateway',
+  };
+  return { env, dbBind };
+}
+
+function makeRequest(body: Record<string, unknown>): Request {
+  return new Request('https://example.com/api/idp-extract', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '1.2.3.4' },
+    body: JSON.stringify(body),
+  });
+}
+
+const VALID_BODY = { imageDataUrl: 'data:image/jpeg;base64,ABC123', docSource: 'sample', turnstileToken: 't' };
+
+describe('handleIdpRequest', () => {
+  it('returns 400 for a missing image', async () => {
+    const { env } = makeEnv();
+    const res = await handleIdpRequest(makeRequest({ docSource: 'sample', turnstileToken: 't' }), env, vi.fn());
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 400 for an image that is not a data:image/ URL', async () => {
+    const { env } = makeEnv();
+    const res = await handleIdpRequest(makeRequest({ ...VALID_BODY, imageDataUrl: 'not-an-image' }), env, vi.fn());
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 400 for an oversized image', async () => {
+    const { env } = makeEnv();
+    const huge = 'data:image/jpeg;base64,' + 'A'.repeat(7_000_001);
+    const res = await handleIdpRequest(makeRequest({ ...VALID_BODY, imageDataUrl: huge }), env, vi.fn());
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 400 for an invalid docSource', async () => {
+    const { env } = makeEnv();
+    const res = await handleIdpRequest(makeRequest({ ...VALID_BODY, docSource: 'nope' }), env, vi.fn());
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 403 when Turnstile verification fails', async () => {
+    const { env } = makeEnv({ turnstileOk: false });
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, vi.fn());
+    expect(res.status).toBe(403);
+  });
+
+  it('returns 429 when rate limited, and logs it via waitUntil', async () => {
+    const { env } = makeEnv({ rateLimitOk: false });
+    const waitUntil = vi.fn();
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
+    expect(res.status).toBe(429);
+    expect(waitUntil).toHaveBeenCalled();
+  });
+
+  it('streams a validated reveal on success and logs usage via waitUntil', async () => {
+    const { env } = makeEnv();
+    const waitUntil = vi.fn();
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('text/event-stream');
+    const text = await res.text();
+    expect(text).toContain('"field":"vendor"');
+    expect(text).toContain('data: [DONE]');
+    expect(waitUntil).toHaveBeenCalled();
+  });
+
+  it('streams an error event (not a 500) when the model output is unparseable, and logs the failure', async () => {
+    const { env } = makeEnv({ aiResponse: 'I could not read this image.' });
+    const waitUntil = vi.fn();
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).toContain("Couldn't read this document");
+    expect(waitUntil).toHaveBeenCalled();
+  });
+
+  it('returns a clean 500 JSON error when the model call itself throws', async () => {
+    const { env } = makeEnv();
+    env.AI.run = vi.fn().mockRejectedValue(new Error('boom'));
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, vi.fn());
+    expect(res.status).toBe(500);
+    const json = await res.json();
+    expect(json).toEqual({ error: 'Something went wrong. Please try again.' });
+  });
+});

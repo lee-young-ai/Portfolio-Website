@@ -1,0 +1,104 @@
+import type { AiBinding, D1Binding, KvBinding } from './types';
+import { checkRateLimit } from './ratelimit';
+import { verifyTurnstile } from './turnstile';
+import { logIdpUsage } from './db/idp-usage-log';
+import { runVisionExtraction } from './idp/provider';
+import { parseExtraction } from './idp/parse';
+import { validateExtraction } from './idp/validate';
+import { createIdpRevealStream, createIdpErrorStream } from './idp/reveal-stream';
+
+export interface IdpEnv {
+  AI: AiBinding;
+  DB: D1Binding;
+  RATE_LIMIT_KV: KvBinding;
+  TURNSTILE_SECRET: string;
+  AI_GATEWAY_ID: string;
+  IDP_VISION_MODEL?: string;
+}
+
+export interface IdpRequestBody {
+  imageDataUrl: string;
+  docSource: 'sample' | 'upload';
+  turnstileToken: string;
+}
+
+const RATE_LIMIT_PER_MINUTE = 3;
+const RATE_LIMIT_PER_DAY = 20;
+const MAX_DATA_URL_LENGTH = 7_000_000;
+const UNREADABLE_MESSAGE = "Couldn't read this document — try another sample.";
+
+function jsonError(status: number, error: string): Response {
+  return new Response(JSON.stringify({ error }), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+function sseResponse(stream: ReadableStream<Uint8Array>): Response {
+  return new Response(stream, {
+    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' },
+  });
+}
+
+export async function handleIdpRequest(
+  request: Request,
+  env: IdpEnv,
+  waitUntil: (promise: Promise<unknown>) => void
+): Promise<Response> {
+  let body: IdpRequestBody;
+  try {
+    body = (await request.json()) as IdpRequestBody;
+  } catch {
+    return jsonError(400, 'Invalid JSON body');
+  }
+
+  if (!body.imageDataUrl || typeof body.imageDataUrl !== 'string' || !body.imageDataUrl.startsWith('data:image/')) {
+    return jsonError(400, 'Missing or invalid image');
+  }
+  if (body.imageDataUrl.length > MAX_DATA_URL_LENGTH) {
+    return jsonError(400, 'Image too large (max 5MB)');
+  }
+  if (body.docSource !== 'sample' && body.docSource !== 'upload') {
+    return jsonError(400, 'Invalid docSource');
+  }
+
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const now = Date.now();
+
+  const turnstileOk = await verifyTurnstile(body.turnstileToken, env.TURNSTILE_SECRET, ip);
+  if (!turnstileOk) {
+    return jsonError(403, 'Verification failed');
+  }
+
+  const withinLimit = await checkRateLimit(env.RATE_LIMIT_KV, ip, now, RATE_LIMIT_PER_MINUTE, RATE_LIMIT_PER_DAY);
+  if (!withinLimit) {
+    waitUntil(
+      logIdpUsage(env.DB, {
+        ip, docSource: body.docSource, avgConfidence: null, validationPassed: false, rateLimited: true, guardrailBlocked: false,
+      })
+    );
+    return jsonError(429, 'Rate limit reached — try again shortly.');
+  }
+
+  try {
+    const rawText = await runVisionExtraction(env.AI, env.AI_GATEWAY_ID, env.IDP_VISION_MODEL, body.imageDataUrl);
+
+    try {
+      const extraction = parseExtraction(rawText);
+      const validated = validateExtraction(extraction);
+      waitUntil(
+        logIdpUsage(env.DB, {
+          ip, docSource: body.docSource, avgConfidence: validated.avgConfidenceScore,
+          validationPassed: validated.allPassed, rateLimited: false, guardrailBlocked: false,
+        })
+      );
+      return sseResponse(createIdpRevealStream(validated));
+    } catch {
+      waitUntil(
+        logIdpUsage(env.DB, {
+          ip, docSource: body.docSource, avgConfidence: null, validationPassed: false, rateLimited: false, guardrailBlocked: false,
+        })
+      );
+      return sseResponse(createIdpErrorStream(UNREADABLE_MESSAGE));
+    }
+  } catch {
+    return jsonError(500, 'Something went wrong. Please try again.');
+  }
+}
