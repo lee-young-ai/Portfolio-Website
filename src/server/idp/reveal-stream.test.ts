@@ -44,6 +44,24 @@ describe('createIdpRevealStream', () => {
     expect(text).toContain('"field":"checks"');
     expect(text).toContain('"done":true');
     expect(text).toContain('data: [DONE]');
+
+    // Verify events appear in the correct order
+    const summaryIndex = text.indexOf('"field":"summary"');
+    const vendorIndex = text.indexOf('"field":"vendor"');
+    const documentNumberIndex = text.indexOf('"field":"documentNumber"');
+    const dateIndex = text.indexOf('"field":"date"');
+    const lineItemsIndex = text.indexOf('"field":"lineItems"');
+    const totalsIndex = text.indexOf('"field":"totals"');
+    const checksIndex = text.indexOf('"field":"checks"');
+    const doneIndex = text.indexOf('"done":true');
+
+    expect(summaryIndex).toBeLessThan(vendorIndex);
+    expect(vendorIndex).toBeLessThan(documentNumberIndex);
+    expect(documentNumberIndex).toBeLessThan(dateIndex);
+    expect(dateIndex).toBeLessThan(lineItemsIndex);
+    expect(lineItemsIndex).toBeLessThan(totalsIndex);
+    expect(totalsIndex).toBeLessThan(checksIndex);
+    expect(checksIndex).toBeLessThan(doneIndex);
   });
 });
 
