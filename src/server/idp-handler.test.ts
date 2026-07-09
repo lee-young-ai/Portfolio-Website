@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { handleIdpRequest } from './idp-handler';
 import type { IdpEnv } from './idp-handler';
+import { minuteBucketKey } from './ratelimit';
 
 const VALID_EXTRACTION = {
   vendor: 'Acme', documentNumber: 'GRN-1', date: '2026-07-12',
@@ -13,11 +14,11 @@ const VALID_EXTRACTION = {
 };
 
 function makeEnv(
-  overrides: Partial<{ aiResponse: string; turnstileOk: boolean; rateLimitOk: boolean }> = {}
-): { env: IdpEnv; dbBind: ReturnType<typeof vi.fn> } {
+  overrides: Partial<{ aiResponse: string; turnstileOk: boolean; rateLimitOk: boolean; kvStore: Map<string, string> }> = {}
+): { env: IdpEnv; dbBind: ReturnType<typeof vi.fn>; kvStore: Map<string, string> } {
   const turnstileOk = overrides.turnstileOk ?? true;
   const rateLimitOk = overrides.rateLimitOk ?? true;
-  const kvStore = new Map<string, string>();
+  const kvStore = overrides.kvStore ?? new Map<string, string>();
 
   global.fetch = vi.fn().mockResolvedValue({ json: async () => ({ success: turnstileOk }) }) as unknown as typeof fetch;
 
@@ -36,7 +37,7 @@ function makeEnv(
     TURNSTILE_SECRET: 'test-secret',
     AI_GATEWAY_ID: 'test-gateway',
   };
-  return { env, dbBind };
+  return { env, dbBind, kvStore };
 }
 
 function makeRequest(body: Record<string, unknown>): Request {
@@ -87,6 +88,29 @@ describe('handleIdpRequest', () => {
     const res = await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
     expect(res.status).toBe(429);
     expect(waitUntil).toHaveBeenCalled();
+  });
+
+  it('is not rate limited by Demo 01 agent-handler traffic already recorded against the bare IP', async () => {
+    // Simulate Demo 01's agent-handler having already driven the shared IP
+    // (via the un-namespaced `rate:min:<ip>:<bucket>` key) up to its own,
+    // looser per-minute limit (5/min) before this visitor ever touches the
+    // IDP demo. Pre-Fix, IDP's checkRateLimit call used the bare `ip` too,
+    // so it would read this same key, see 5 >= its own stricter 3/min
+    // limit, and 429 on the visitor's very first IDP request.
+    const kvStore = new Map<string, string>();
+    const now = Date.now();
+    const bareIpKey = minuteBucketKey('1.2.3.4', now); // old, un-namespaced key format
+    kvStore.set(bareIpKey, '5'); // Demo 01's agent-handler already incremented this to its 5/min limit
+
+    const { env } = makeEnv({ kvStore });
+    const waitUntil = vi.fn();
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
+
+    expect(res.status).toBe(200);
+    // The bare-IP key must be untouched by the IDP handler, and a separate
+    // namespaced key must exist for the IDP endpoint's own counter.
+    expect(kvStore.get(bareIpKey)).toBe('5');
+    expect(kvStore.get(minuteBucketKey('idp:1.2.3.4', now))).toBe('1');
   });
 
   it('streams a validated reveal on success and logs usage via waitUntil', async () => {

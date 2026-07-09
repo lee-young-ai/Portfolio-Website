@@ -67,7 +67,12 @@ export async function handleIdpRequest(
     return jsonError(403, 'Verification failed');
   }
 
-  const withinLimit = await checkRateLimit(env.RATE_LIMIT_KV, ip, now, RATE_LIMIT_PER_MINUTE, RATE_LIMIT_PER_DAY);
+  // Namespace the rate-limit key so this endpoint doesn't share a KV counter
+  // with Demo 01's agent-handler (which uses the same checkRateLimit against
+  // the same RATE_LIMIT_KV, keyed only on bare IP). Without this, a visitor
+  // who hits Demo 01 first can trip IDP's stricter limit on a counter IDP
+  // never incremented itself. `ip` itself is left untouched for logging.
+  const withinLimit = await checkRateLimit(env.RATE_LIMIT_KV, `idp:${ip}`, now, RATE_LIMIT_PER_MINUTE, RATE_LIMIT_PER_DAY);
   if (!withinLimit) {
     waitUntil(
       logIdpUsage(env.DB, {
