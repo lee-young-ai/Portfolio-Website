@@ -2,6 +2,7 @@ import type { AiBinding, VectorizeBinding, D1Binding, KvBinding, ChatMessage } f
 import { checkInput } from './guardrails';
 import { checkRateLimit } from './ratelimit';
 import { verifyTurnstile } from './turnstile';
+import { errorMessage } from './log';
 import { logUsage } from './db/usage-log';
 import { embed, generateText, generateStream } from './ai/provider';
 import { retrieve } from './rag/retrieve';
@@ -60,13 +61,19 @@ export async function handleAgentRequest(
 
   const withinLimit = await checkRateLimit(env.RATE_LIMIT_KV, ip, now, RATE_LIMIT_PER_MINUTE, RATE_LIMIT_PER_DAY);
   if (!withinLimit) {
-    waitUntil(logUsage(env.DB, { ip, messageLength: body.message.length, usedTool: null, rateLimited: true, guardrailBlocked: false }));
+    waitUntil(
+      logUsage(env.DB, { ip, messageLength: body.message.length, usedTool: null, rateLimited: true, guardrailBlocked: false })
+        .catch((e) => console.error('agent-chat: usage log write failed', errorMessage(e)))
+    );
     return jsonError(429, 'Rate limit reached — try again shortly.');
   }
 
   const guardrail = checkInput(body.message);
   if (!guardrail.ok) {
-    waitUntil(logUsage(env.DB, { ip, messageLength: body.message.length, usedTool: null, rateLimited: false, guardrailBlocked: true }));
+    waitUntil(
+      logUsage(env.DB, { ip, messageLength: body.message.length, usedTool: null, rateLimited: false, guardrailBlocked: true })
+        .catch((e) => console.error('agent-chat: usage log write failed', errorMessage(e)))
+    );
     return jsonError(400, guardrail.reason);
   }
 
@@ -98,13 +105,16 @@ export async function handleAgentRequest(
     const citations = retrieved.map((r) => r.source);
     const sse = createSseStream(stream, extractWorkersAiDelta, { citations });
 
-    waitUntil(logUsage(env.DB, { ip, messageLength: body.message.length, usedTool, rateLimited: false, guardrailBlocked: false }));
+    waitUntil(
+      logUsage(env.DB, { ip, messageLength: body.message.length, usedTool, rateLimited: false, guardrailBlocked: false })
+        .catch((e) => console.error('agent-chat: usage log write failed', errorMessage(e)))
+    );
 
     return new Response(sse, {
       headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' },
     });
   } catch (e) {
-    console.error('agent-chat: request failed', e instanceof Error ? e.message : e);
+    console.error('agent-chat: request failed', errorMessage(e));
     return jsonError(500, 'Something went wrong. Please try again.');
   }
 }
