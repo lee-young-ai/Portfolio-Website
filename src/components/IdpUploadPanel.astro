@@ -3,16 +3,28 @@
 <div id="idp-upload" class="upload">
   <label for="idp-file-input" id="idp-dropzone" class="dropzone">
     <span class="dz-icon" aria-hidden="true">⬆</span>
-    <span class="dz-text">Drop an invoice or delivery order image, or click to choose a file</span>
-    <span class="dz-hint mono">JPG · PNG · WebP — max 5MB</span>
+    <span class="dz-text">Drop an invoice or delivery order image or PDF, or click to choose a file</span>
+    <span class="dz-hint mono">JPG · PNG · WebP — max 5MB · PDF — max 15MB</span>
   </label>
-  <input id="idp-file-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
-  <div class="samples">
+  <input id="idp-file-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden />
+  <div id="idp-samples" class="samples">
     <span class="samples-label mono">or try a sample:</span>
     <div class="sample-row">
       <button type="button" class="sample" data-sample="clean"><img src="/idp-samples/sample-clean.jpg" alt="Clean scanned delivery order sample" /><span>Clean scan</span></button>
       <button type="button" class="sample" data-sample="angled"><img src="/idp-samples/sample-angled.jpg" alt="Angled phone photo of an invoice sample" /><span>Phone photo</span></button>
       <button type="button" class="sample" data-sample="messy"><img src="/idp-samples/sample-messy.jpg" alt="Messy handwritten delivery order sample" /><span>Messy note</span></button>
+    </div>
+  </div>
+  <div id="idp-pdf-preview" class="pdf-preview" hidden>
+    <canvas id="idp-pdf-canvas" class="pdf-canvas"></canvas>
+    <div class="pdf-controls">
+      <button type="button" id="idp-pdf-prev" class="pdf-nav" aria-label="Previous page">‹</button>
+      <span id="idp-pdf-page-label" class="pdf-page-label mono">Page 1 of 1</span>
+      <button type="button" id="idp-pdf-next" class="pdf-nav" aria-label="Next page">›</button>
+    </div>
+    <div class="pdf-actions">
+      <button type="button" id="idp-pdf-confirm" class="btn">Use this page</button>
+      <button type="button" id="idp-pdf-cancel" class="btn ghost">Choose a different file</button>
     </div>
   </div>
   <p id="idp-upload-error" class="upload-error mono" hidden></p>
@@ -32,4 +44,13 @@
   .sample img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px}
   .upload-error{color:var(--coral-text);font-size:12px;margin-top:10px}
   .upload-error[hidden]{display:none}
+  .pdf-preview{text-align:center}
+  .pdf-canvas{max-width:100%;border:1px solid var(--border);border-radius:12px;background:var(--bg2)}
+  .pdf-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
+  .pdf-nav{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+  .pdf-nav:disabled{opacity:.4;cursor:not-allowed}
+  .pdf-page-label{font-size:12px;color:var(--muted)}
+  .pdf-actions{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  .btn{background:linear-gradient(135deg,var(--coral),var(--amber));color:var(--card);border:none;padding:9px 16px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--ink)}
 </style>
