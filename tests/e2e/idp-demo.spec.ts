@@ -56,6 +56,18 @@ test('editing the date field re-runs the date validation check live', async ({ p
   await expect(page.locator('#idp-conf-date')).toHaveClass(/conf-low/);
 });
 
+test('shows a friendly error instead of silently failing when an uploaded image cannot be decoded', async ({ page }) => {
+  await page.goto('/demos/idp');
+  await page.setInputFiles('#idp-file-input', {
+    name: 'corrupt.webp',
+    mimeType: 'image/webp',
+    buffer: Buffer.from('not a real image file'),
+  });
+
+  await expect(page.locator('#idp-upload-error')).toBeVisible();
+  await expect(page.locator('#idp-upload-error')).not.toBeEmpty();
+});
+
 test('exporting JSON triggers a file download', async ({ page }) => {
   await page.route('**/api/idp-extract', (route) =>
     route.fulfill({ status: 200, contentType: 'text/event-stream', body: REVEAL_BODY })

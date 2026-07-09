@@ -301,7 +301,14 @@ if (typeof document !== 'undefined') {
       return;
     }
     errorBox.hidden = true;
-    const dataUrl = await resizeImageToDataUrl(file);
+    let dataUrl: string;
+    try {
+      dataUrl = await resizeImageToDataUrl(file);
+    } catch {
+      errorBox.textContent = "Couldn't read that image — try a different file or one of the samples below.";
+      errorBox.hidden = false;
+      return;
+    }
     void startExtraction(dataUrl, 'upload', file.name);
   }
 
