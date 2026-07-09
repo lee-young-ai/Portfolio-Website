@@ -143,4 +143,21 @@ describe('handleIdpRequest', () => {
     const json = await res.json();
     expect(json).toEqual({ error: 'Something went wrong. Please try again.' });
   });
+
+  it('does not reject and logs a warning when the usage-log write itself fails', async () => {
+    const { env } = makeEnv();
+    env.DB.prepare = vi.fn().mockReturnValue({
+      bind: vi.fn().mockReturnValue({ run: vi.fn().mockRejectedValue(new Error('db unavailable')) }),
+    });
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const waitUntilPromises: Promise<unknown>[] = [];
+    const waitUntil = vi.fn((p: Promise<unknown>) => waitUntilPromises.push(p));
+
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
+
+    expect(res.status).toBe(200);
+    await expect(Promise.all(waitUntilPromises)).resolves.toBeDefined();
+    expect(consoleSpy).toHaveBeenCalledWith('idp-extract: usage log write failed', 'db unavailable');
+    consoleSpy.mockRestore();
+  });
 });

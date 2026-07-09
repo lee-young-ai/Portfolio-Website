@@ -6,6 +6,7 @@ import { runVisionExtraction } from './idp/provider';
 import { parseExtraction } from './idp/parse';
 import { validateExtraction } from './idp/validate';
 import { createIdpRevealStream, createIdpErrorStream } from './idp/reveal-stream';
+import { errorMessage } from './log';
 
 export interface IdpEnv {
   AI: AiBinding;
@@ -77,7 +78,7 @@ export async function handleIdpRequest(
     waitUntil(
       logIdpUsage(env.DB, {
         ip, docSource: body.docSource, avgConfidence: null, validationPassed: false, rateLimited: true, guardrailBlocked: false,
-      })
+      }).catch((e) => console.error('idp-extract: usage log write failed', errorMessage(e)))
     );
     return jsonError(429, 'Rate limit reached — try again shortly.');
   }
@@ -92,20 +93,20 @@ export async function handleIdpRequest(
         logIdpUsage(env.DB, {
           ip, docSource: body.docSource, avgConfidence: validated.avgConfidenceScore,
           validationPassed: validated.allPassed, rateLimited: false, guardrailBlocked: false,
-        })
+        }).catch((e) => console.error('idp-extract: usage log write failed', errorMessage(e)))
       );
       return sseResponse(createIdpRevealStream(validated));
     } catch (e) {
-      console.error('idp-extract: model output failed to parse/validate', e instanceof Error ? e.message : e);
+      console.error('idp-extract: model output failed to parse/validate', errorMessage(e));
       waitUntil(
         logIdpUsage(env.DB, {
           ip, docSource: body.docSource, avgConfidence: null, validationPassed: false, rateLimited: false, guardrailBlocked: false,
-        })
+        }).catch((e2) => console.error('idp-extract: usage log write failed', errorMessage(e2)))
       );
       return sseResponse(createIdpErrorStream(UNREADABLE_MESSAGE));
     }
   } catch (e) {
-    console.error('idp-extract: vision extraction request failed', e instanceof Error ? e.message : e);
+    console.error('idp-extract: vision extraction request failed', errorMessage(e));
     return jsonError(500, 'Something went wrong. Please try again.');
   }
 }
