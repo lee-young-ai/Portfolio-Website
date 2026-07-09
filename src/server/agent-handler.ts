@@ -103,7 +103,8 @@ export async function handleAgentRequest(
     return new Response(sse, {
       headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' },
     });
-  } catch {
+  } catch (e) {
+    console.error('agent-chat: request failed', e instanceof Error ? e.message : e);
     return jsonError(500, 'Something went wrong. Please try again.');
   }
 }

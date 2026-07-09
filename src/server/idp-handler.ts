@@ -95,7 +95,8 @@ export async function handleIdpRequest(
         })
       );
       return sseResponse(createIdpRevealStream(validated));
-    } catch {
+    } catch (e) {
+      console.error('idp-extract: model output failed to parse/validate', e instanceof Error ? e.message : e);
       waitUntil(
         logIdpUsage(env.DB, {
           ip, docSource: body.docSource, avgConfidence: null, validationPassed: false, rateLimited: false, guardrailBlocked: false,
@@ -103,7 +104,8 @@ export async function handleIdpRequest(
       );
       return sseResponse(createIdpErrorStream(UNREADABLE_MESSAGE));
     }
-  } catch {
+  } catch (e) {
+    console.error('idp-extract: vision extraction request failed', e instanceof Error ? e.message : e);
     return jsonError(500, 'Something went wrong. Please try again.');
   }
 }
