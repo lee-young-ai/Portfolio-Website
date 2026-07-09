@@ -39,7 +39,7 @@ const { slug } = Astro.params;
 ---
 <Base title={`${demo.title} — Live AI Demo — ${SITE.name}`} description={demo.blurb}>
   <Nav />
-  <main id="main" class={`wrap article${slug === 'ask-my-agent' ? ' wide' : ''}`}>
+  <main id="main" class={`wrap article${slug === 'ask-my-agent' || slug === 'idp' ? ' wide' : ''}`}>
     <a class="back" href="/#demos">← Back to demos</a>
     <span class="tag mono">{demo.badge}</span>
     <h1>{demo.title}</h1>
