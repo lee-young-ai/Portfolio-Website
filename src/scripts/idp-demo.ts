@@ -1,5 +1,7 @@
 export {};
 
+import type { PDFDocumentProxy } from 'pdfjs-dist';
+
 interface RevealEvent {
   field?: string;
   value?: unknown;
@@ -36,10 +38,16 @@ const exportState: ExportState = {
 };
 let checksState: CheckState[] = [];
 
-const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const ACCEPTED_PDF_TYPE = 'application/pdf';
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_PDF_BYTES = 15 * 1024 * 1024;
 const MAX_DIMENSION = 1600;
 const JPEG_QUALITY = 0.82;
+const PDF_PREVIEW_SCALE = 1;
+
+let pdfDoc: PDFDocumentProxy | null = null;
+let pdfCurrentPageIndex = 1;
 
 function el<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -203,9 +211,25 @@ async function startExtraction(imageDataUrl: string, docSource: 'sample' | 'uplo
 }
 
 function validateFile(file: File): string | null {
-  if (!ACCEPTED_TYPES.includes(file.type)) return 'Please upload a JPG, PNG, or WebP image.';
+  if (file.type === ACCEPTED_PDF_TYPE) {
+    if (file.size > MAX_PDF_BYTES) return 'PDF is too large (max 15MB).';
+    return null;
+  }
+  if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) return 'Please upload a JPG, PNG, WebP image, or a PDF.';
   if (file.size > MAX_UPLOAD_BYTES) return 'Image is too large (max 5MB).';
   return null;
+}
+
+function showDropzone() {
+  el<HTMLElement>('idp-dropzone').hidden = false;
+  el<HTMLElement>('idp-samples').hidden = false;
+  el<HTMLElement>('idp-pdf-preview').hidden = true;
+}
+
+function showPdfPreview() {
+  el<HTMLElement>('idp-dropzone').hidden = true;
+  el<HTMLElement>('idp-samples').hidden = true;
+  el<HTMLElement>('idp-pdf-preview').hidden = false;
 }
 
 function canvasToJpegDataUrl(canvas: HTMLCanvasElement): Promise<string> {
@@ -235,6 +259,74 @@ async function resizeImageToDataUrl(file: File): Promise<string> {
   if (!ctx) throw new Error('Canvas not supported');
   ctx.drawImage(bitmap, 0, 0, width, height);
   return canvasToJpegDataUrl(canvas);
+}
+
+async function renderPdfPage(pageNumber: number, scale: number): Promise<HTMLCanvasElement> {
+  if (!pdfDoc) throw new Error('No PDF loaded');
+  const page = await pdfDoc.getPage(pageNumber);
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement('canvas');
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas not supported');
+  await page.render({ canvasContext: ctx, canvas, viewport }).promise;
+  return canvas;
+}
+
+async function renderPdfPreview() {
+  const canvas = await renderPdfPage(pdfCurrentPageIndex, PDF_PREVIEW_SCALE);
+  const target = el<HTMLCanvasElement>('idp-pdf-canvas');
+  target.width = canvas.width;
+  target.height = canvas.height;
+  const ctx = target.getContext('2d');
+  ctx?.drawImage(canvas, 0, 0);
+
+  const total = pdfDoc?.numPages ?? 1;
+  el<HTMLElement>('idp-pdf-page-label').textContent = `Page ${pdfCurrentPageIndex} of ${total}`;
+  el<HTMLButtonElement>('idp-pdf-prev').disabled = pdfCurrentPageIndex <= 1;
+  el<HTMLButtonElement>('idp-pdf-next').disabled = pdfCurrentPageIndex >= total;
+}
+
+async function openPdfPicker(file: File) {
+  const errorBox = el<HTMLElement>('idp-upload-error');
+  try {
+    const pdfjsLib = await import('pdfjs-dist');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+    const data = new Uint8Array(await file.arrayBuffer());
+    pdfDoc = await pdfjsLib.getDocument({ data }).promise;
+    pdfCurrentPageIndex = 1;
+    await renderPdfPreview();
+    showPdfPreview();
+  } catch {
+    errorBox.textContent = "Couldn't open that PDF — try a different file or one of the samples below.";
+    errorBox.hidden = false;
+    pdfDoc = null;
+  }
+}
+
+function closePdfPicker() {
+  pdfDoc = null;
+  pdfCurrentPageIndex = 1;
+  showDropzone();
+}
+
+async function confirmPdfPage() {
+  if (!pdfDoc) return;
+  const errorBox = el<HTMLElement>('idp-upload-error');
+  const docName = `pdf-page-${pdfCurrentPageIndex}.jpg`;
+  try {
+    const page = await pdfDoc.getPage(pdfCurrentPageIndex);
+    const baseViewport = page.getViewport({ scale: 1 });
+    const scale = MAX_DIMENSION / Math.max(baseViewport.width, baseViewport.height);
+    const canvas = await renderPdfPage(pdfCurrentPageIndex, scale);
+    const dataUrl = await canvasToJpegDataUrl(canvas);
+    closePdfPicker();
+    void startExtraction(dataUrl, 'upload', docName);
+  } catch {
+    errorBox.textContent = "Couldn't process that page — try a different file or one of the samples below.";
+    errorBox.hidden = false;
+  }
 }
 
 async function sampleToDataUrl(path: string): Promise<string> {
@@ -305,6 +397,12 @@ if (typeof document !== 'undefined') {
       return;
     }
     errorBox.hidden = true;
+
+    if (file.type === ACCEPTED_PDF_TYPE) {
+      await openPdfPicker(file);
+      return;
+    }
+
     let dataUrl: string;
     try {
       dataUrl = await resizeImageToDataUrl(file);
@@ -344,6 +442,24 @@ if (typeof document !== 'undefined') {
       })();
     });
   });
+
+  document.getElementById('idp-pdf-prev')?.addEventListener('click', () => {
+    if (pdfCurrentPageIndex > 1) {
+      pdfCurrentPageIndex--;
+      void renderPdfPreview();
+    }
+  });
+
+  document.getElementById('idp-pdf-next')?.addEventListener('click', () => {
+    const total = pdfDoc?.numPages ?? 1;
+    if (pdfCurrentPageIndex < total) {
+      pdfCurrentPageIndex++;
+      void renderPdfPreview();
+    }
+  });
+
+  document.getElementById('idp-pdf-confirm')?.addEventListener('click', () => void confirmPdfPage());
+  document.getElementById('idp-pdf-cancel')?.addEventListener('click', closePdfPicker);
 
   document.getElementById('idp-export-json')?.addEventListener('click', exportJson);
   document.getElementById('idp-export-csv')?.addEventListener('click', exportCsv);
