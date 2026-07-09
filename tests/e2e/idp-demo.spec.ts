@@ -82,3 +82,51 @@ test('exporting JSON triggers a file download', async ({ page }) => {
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('extracted-document.json');
 });
+
+test('PDF: navigating pages and confirming extracts the selected page', async ({ page }) => {
+  await page.route('**/api/idp-extract', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/event-stream', body: REVEAL_BODY })
+  );
+
+  await page.goto('/demos/idp');
+  await page.setInputFiles('#idp-file-input', 'tests/e2e/fixtures/two-page.pdf');
+
+  await expect(page.locator('#idp-pdf-preview')).toBeVisible();
+  await expect(page.locator('#idp-pdf-page-label')).toHaveText('Page 1 of 2');
+  await expect(page.locator('#idp-pdf-prev')).toBeDisabled();
+  await expect(page.locator('#idp-pdf-next')).toBeEnabled();
+
+  await page.click('#idp-pdf-next');
+  await expect(page.locator('#idp-pdf-page-label')).toHaveText('Page 2 of 2');
+  await expect(page.locator('#idp-pdf-next')).toBeDisabled();
+
+  await page.click('#idp-pdf-prev');
+  await expect(page.locator('#idp-pdf-page-label')).toHaveText('Page 1 of 2');
+  await expect(page.locator('#idp-pdf-next')).toBeEnabled();
+
+  await page.click('#idp-pdf-confirm');
+  await expect(page.locator('#idp-result')).toBeVisible();
+  await expect(page.locator('#idp-field-vendor')).toHaveText('Acme Trading');
+});
+
+test('PDF: choosing a different file cancels back to the dropzone', async ({ page }) => {
+  await page.goto('/demos/idp');
+  await page.setInputFiles('#idp-file-input', 'tests/e2e/fixtures/two-page.pdf');
+  await expect(page.locator('#idp-pdf-preview')).toBeVisible();
+
+  await page.click('#idp-pdf-cancel');
+  await expect(page.locator('#idp-pdf-preview')).toBeHidden();
+  await expect(page.locator('#idp-dropzone')).toBeVisible();
+});
+
+test('PDF: shows a friendly error for a corrupt file', async ({ page }) => {
+  await page.goto('/demos/idp');
+  await page.setInputFiles('#idp-file-input', {
+    name: 'corrupt.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('not a real pdf file'),
+  });
+
+  await expect(page.locator('#idp-upload-error')).toBeVisible();
+  await expect(page.locator('#idp-upload-error')).toContainText("Couldn't open that PDF");
+});
