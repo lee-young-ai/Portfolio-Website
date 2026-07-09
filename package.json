@@ -15,8 +15,9 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "generate:data": "node scripts/generate-agent-data.ts",
-    "prebuild": "npm run generate:data",
-    "predev": "npm run generate:data",
+    "copy:pdf-worker": "node scripts/copy-pdf-worker.ts",
+    "prebuild": "npm run generate:data && npm run copy:pdf-worker",
+    "predev": "npm run generate:data && npm run copy:pdf-worker",
     "pretest": "npm run generate:data"
   },
   "keywords": [],
@@ -29,7 +30,8 @@
     "@fontsource/space-grotesk": "^5.2.10",
     "@iconify-json/lucide": "^1.2.116",
     "astro": "^5.18.2",
-    "astro-icon": "^1.1.5"
+    "astro-icon": "^1.1.5",
+    "pdfjs-dist": "^6.1.200"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",

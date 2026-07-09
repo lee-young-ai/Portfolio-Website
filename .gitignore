@@ -7,6 +7,7 @@ dist/
 .output/
 src/server/data/content.generated.json
 worker-configuration.d.ts
+public/pdf.worker.min.mjs
 
 # Cloudflare / Wrangler
 .wrangler/
