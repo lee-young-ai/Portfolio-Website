@@ -44,6 +44,15 @@ function appendMessage(role: 'user' | 'assistant', text: string): HTMLElement {
   return bubble;
 }
 
+function showLimitReached() {
+  const messages = document.getElementById('chat-messages');
+  const form = document.getElementById('chat-form');
+  const takeover = document.getElementById('chat-limit-reached');
+  if (messages) messages.hidden = true;
+  if (form) form.hidden = true;
+  if (takeover) takeover.hidden = false;
+}
+
 async function sendMessage(message: string, turnstileToken: string) {
   appendMessage('user', message);
   const assistantBubble = appendMessage('assistant', '');
@@ -56,7 +65,12 @@ async function sendMessage(message: string, turnstileToken: string) {
 
   if (!res.ok || !res.body) {
     const err = await res.json().catch(() => ({ error: 'Something went wrong.' }));
-    assistantBubble.textContent = (err as { error?: string }).error ?? 'Something went wrong. Please try again.';
+    const errObj = err as { error?: string; limitReached?: boolean };
+    if (errObj.limitReached) {
+      showLimitReached();
+      return;
+    }
+    assistantBubble.textContent = errObj.error ?? 'Something went wrong. Please try again.';
     return;
   }
 

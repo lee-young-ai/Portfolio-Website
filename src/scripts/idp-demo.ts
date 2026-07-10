@@ -133,6 +133,17 @@ function showResultError(message: string) {
   errorBox.textContent = message;
 }
 
+function showLimitReached() {
+  const upload = document.getElementById('idp-upload');
+  const result = document.getElementById('idp-result');
+  const resultError = document.getElementById('idp-result-error');
+  const takeover = document.getElementById('idp-limit-reached');
+  if (upload) upload.hidden = true;
+  if (result) result.hidden = true;
+  if (resultError) resultError.hidden = true;
+  if (takeover) takeover.hidden = false;
+}
+
 function handleField(event: RevealEvent) {
   if (event.field === 'summary') {
     const v = event.value as { fieldsCount: number; lineItemCount: number; avgConfidencePercent: number };
@@ -191,7 +202,12 @@ async function startExtraction(imageDataUrl: string, docSource: 'sample' | 'uplo
 
   if (!res.ok || !res.body) {
     const err = await res.json().catch(() => ({ error: 'Something went wrong.' }));
-    showResultError((err as { error?: string }).error ?? 'Something went wrong. Please try again.');
+    const errObj = err as { error?: string; limitReached?: boolean };
+    if (errObj.limitReached) {
+      showLimitReached();
+      return;
+    }
+    showResultError(errObj.error ?? 'Something went wrong. Please try again.');
     return;
   }
 

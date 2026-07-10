@@ -1,0 +1,20 @@
+---
+import { SITE } from '../site.ts';
+interface Props { id: string; message: string; }
+const { id, message } = Astro.props;
+const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent('Interested in your AI demo')}`;
+---
+<div id={id} class="limit-reached" hidden>
+  <div class="limit-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="22" height="22"><path d="M20 6L9 17l-5-5"></path></svg>
+  </div>
+  <div class="limit-title">Thanks for trying it out!</div>
+  <p class="limit-sub">{message}</p>
+  <a class="btn btn-primary" href={mailto}>Let's talk →</a>
+</div>
+<style>
+  .limit-reached{text-align:center;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:36px 24px;margin:24px 0;box-shadow:0 10px 26px rgba(60,45,30,.08)}
+  .limit-icon{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--coral),var(--amber));display:flex;align-items:center;justify-content:center;color:var(--card);margin:0 auto 14px}
+  .limit-title{font-family:var(--font-head);font-weight:700;font-size:16px;margin-bottom:8px}
+  .limit-sub{color:var(--muted);font-size:13px;max-width:38ch;margin:0 auto 18px;line-height:1.5}
+</style>

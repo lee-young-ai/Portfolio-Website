@@ -59,3 +59,23 @@ test('clicking a suggested prompt chip auto-fills and submits without a separate
   await expect(page.locator('.chat-msg.user').last()).toHaveText('List your technical skills');
   await expect(page.locator('.chat-msg.assistant').last()).toHaveText('Sure — here you go.');
 });
+
+test('shows the trial-ended takeover card instead of a plain error when the lifetime limit is hit', async ({ page }) => {
+  await page.route('**/api/agent', (route) =>
+    route.fulfill({
+      status: 429,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: "You've used all 3 free tries for this demo.", limitReached: true }),
+    })
+  );
+
+  await page.goto('/demos/ask-my-agent');
+  await page.fill('#chat-input', 'One more question');
+  await page.click('#chat-form button[type="submit"]');
+
+  await expect(page.locator('#chat-limit-reached')).toBeVisible();
+  await expect(page.locator('#chat-limit-reached')).toContainText('Thanks for trying it out!');
+  await expect(page.locator('#chat-limit-reached')).toContainText('Finance AI Agent');
+  await expect(page.locator('#chat-messages')).toBeHidden();
+  await expect(page.locator('#chat-form')).toBeHidden();
+});

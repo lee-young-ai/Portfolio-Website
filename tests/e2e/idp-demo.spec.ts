@@ -166,3 +166,21 @@ test('starting a second extraction clears stale data instead of flashing the pre
   await expect(page.locator('#idp-field-vendor')).toHaveText('–');
   await expect(page.locator('#idp-processing')).toBeVisible();
 });
+
+test('shows the trial-ended takeover card instead of a plain error when the lifetime limit is hit', async ({ page }) => {
+  await page.route('**/api/idp-extract', (route) =>
+    route.fulfill({
+      status: 429,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: "You've used all 3 free tries for this demo.", limitReached: true }),
+    })
+  );
+
+  await page.goto('/demos/idp');
+  await page.click('.sample[data-sample="clean"]');
+
+  await expect(page.locator('#idp-limit-reached')).toBeVisible();
+  await expect(page.locator('#idp-limit-reached')).toContainText('Thanks for trying it out!');
+  await expect(page.locator('#idp-limit-reached')).toContainText('document extractions');
+  await expect(page.locator('#idp-upload')).toBeHidden();
+});

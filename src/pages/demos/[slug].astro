@@ -6,6 +6,7 @@ import AgentFlowTrace from '../../components/AgentFlowTrace.astro';
 import IdpFlowTrace from '../../components/IdpFlowTrace.astro';
 import IdpUploadPanel from '../../components/IdpUploadPanel.astro';
 import IdpResultPanel from '../../components/IdpResultPanel.astro';
+import DemoLimitReached from '../../components/DemoLimitReached.astro';
 import { SITE } from '../../site.ts';
 
 export function getStaticPaths() {
@@ -56,6 +57,7 @@ const { slug } = Astro.params;
           Verified
         </span>
         <IdpResultPanel />
+        <DemoLimitReached id="idp-limit-reached" message="You've used all 3 free document extractions. Interested in something like this for your team?" />
       </>
     )}
     {slug === 'ask-my-agent' && (
@@ -89,6 +91,7 @@ const { slug } = Astro.params;
           </span>
           <button type="submit" class="send" aria-label="Send message">→</button>
         </form>
+        <DemoLimitReached id="chat-limit-reached" message="You've used all 3 free chats with my Finance AI Agent. Interested in something like this for your team?" />
       </div>
     )}
     {slug === 'ask-my-agent' ? (
@@ -130,6 +133,7 @@ const { slug } = Astro.params;
   .head-badge{font-size:10px;color:var(--indigo);border:1px solid color-mix(in srgb, var(--indigo) 30%, transparent);background:color-mix(in srgb, var(--indigo) 8%, transparent);padding:4px 9px;border-radius:100px}
 
   .chat-messages{min-height:560px;max-height:560px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:18px;background:var(--bg2)}
+  .chat-messages[hidden]{display:none}
   .chat-empty{margin:auto;text-align:center;padding:10px 12px 4px;max-width:320px}
   .empty-icon{font-size:24px;margin-bottom:8px}
   .empty-title{font-weight:600;font-size:14px;margin-bottom:4px}
@@ -160,6 +164,7 @@ const { slug } = Astro.params;
   :global(.chat-citations .cite){font-size:10px;color:var(--teal-text);background:color-mix(in srgb, var(--teal) 8%, transparent);border:1px solid color-mix(in srgb, var(--teal) 25%, transparent);padding:3px 7px;border-radius:100px}
 
   .chat-form{display:flex;gap:8px;align-items:center;padding:14px 16px;border-top:1px solid var(--border);background:var(--card)}
+  .chat-form[hidden]{display:none}
   .chat-form input{flex:1;border:1px solid var(--border);border-radius:11px;padding:11px 14px;font-family:inherit;font-size:13px;background:var(--card)}
   .chat-form input:focus{outline:2px solid var(--indigo);outline-offset:0}
   .verify-badge{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--teal-text);white-space:nowrap}
