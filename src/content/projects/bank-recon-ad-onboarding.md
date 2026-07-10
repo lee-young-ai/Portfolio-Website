@@ -7,7 +7,8 @@ featured: true
 order: 4
 span: "2"
 row: "1"
-glow: amber
+glow: coral
+icons: ["landmark", "workflow", "user-plus"]
 ---
 
 ## Problem

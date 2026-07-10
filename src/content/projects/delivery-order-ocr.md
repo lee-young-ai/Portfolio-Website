@@ -8,6 +8,7 @@ order: 2
 span: "1"
 row: "1"
 glow: amber
+icons: ["send", "scan-text", "database"]
 ---
 
 ## Problem

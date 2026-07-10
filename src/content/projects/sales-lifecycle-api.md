@@ -6,7 +6,8 @@ featured: true
 order: 3
 span: "1"
 row: "1"
-glow: none
+glow: indigo
+icons: ["refresh-cw", "server", "circle-check-big"]
 ---
 
 ## Problem

@@ -6,7 +6,8 @@ featured: true
 order: 5
 span: "1"
 row: "1"
-glow: none
+glow: teal
+icons: ["camera", "scan-line", "bar-chart-3"]
 ---
 
 ## Problem

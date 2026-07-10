@@ -8,6 +8,7 @@ order: 1
 span: "2"
 row: "2"
 glow: violet
+icons: ["file-text", "brain", "file-check-2"]
 ---
 
 ## Problem
