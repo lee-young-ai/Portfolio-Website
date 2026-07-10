@@ -28,18 +28,23 @@ test('nav anchor jumps to work section', async ({ page }) => {
   await expect(page.locator('#work')).toBeInViewport();
 });
 
-test('ask-my-agent article is wider than the idp article', async ({ page }) => {
+test('ask-my-agent and idp articles are wider than automation-blueprint', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await page.goto('/demos/ask-my-agent');
-  const wideWidth = await page.locator('main.article').evaluate((el) => el.getBoundingClientRect().width);
+  const agentWidth = await page.locator('main.article').evaluate((el) => el.getBoundingClientRect().width);
 
   await page.goto('/demos/idp');
+  const idpWidth = await page.locator('main.article').evaluate((el) => el.getBoundingClientRect().width);
+
+  await page.goto('/demos/automation-blueprint');
   const narrowWidth = await page.locator('main.article').evaluate((el) => el.getBoundingClientRect().width);
 
-  expect(wideWidth).toBeGreaterThan(narrowWidth);
+  expect(agentWidth).toBeGreaterThan(narrowWidth);
+  expect(idpWidth).toBeGreaterThan(narrowWidth);
   expect(Math.round(narrowWidth)).toBe(760);
-  expect(Math.round(wideWidth)).toBe(980);
+  expect(Math.round(agentWidth)).toBe(980);
+  expect(Math.round(idpWidth)).toBe(980);
 });
 
 test('flow trace steps appear on ask-my-agent but not on idp', async ({ page }) => {
