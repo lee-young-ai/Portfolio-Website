@@ -183,4 +183,6 @@ test('shows the trial-ended takeover card instead of a plain error when the life
   await expect(page.locator('#idp-limit-reached')).toContainText('Thanks for trying it out!');
   await expect(page.locator('#idp-limit-reached')).toContainText('document extractions');
   await expect(page.locator('#idp-upload')).toBeHidden();
+  await expect(page.locator('#idp-result')).toBeHidden();
+  await expect(page.locator('#idp-result-error')).toBeHidden();
 });
