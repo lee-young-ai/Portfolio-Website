@@ -104,12 +104,25 @@ function renderChecks(checks: CheckState[]) {
 }
 
 function resetResultPanel() {
-  el<HTMLElement>('idp-result').hidden = true;
+  el<HTMLElement>('idp-result').hidden = false;
+  el<HTMLElement>('idp-summary').hidden = true;
+  el<HTMLElement>('idp-processing').hidden = false;
   const errorBox = el<HTMLElement>('idp-result-error');
   errorBox.hidden = true;
   errorBox.textContent = '';
   el<HTMLTableSectionElement>('idp-line-items').innerHTML = '';
   el<HTMLUListElement>('idp-checks').innerHTML = '';
+  el<HTMLElement>('idp-field-vendor').textContent = '–';
+  el<HTMLElement>('idp-field-documentNumber').textContent = '–';
+  el<HTMLInputElement>('idp-field-date').value = '';
+  el<HTMLElement>('idp-subtotal').textContent = '–';
+  el<HTMLElement>('idp-tax').textContent = '–';
+  el<HTMLElement>('idp-grand-total').textContent = '–';
+  ['idp-conf-vendor', 'idp-conf-documentNumber', 'idp-conf-date'].forEach((id) => {
+    const badge = document.getElementById(id);
+    if (badge) { badge.textContent = ''; badge.className = 'conf'; }
+  });
+  el<HTMLElement>('idp-validated-badge').hidden = true;
   resetStages();
 }
 
@@ -126,7 +139,8 @@ function handleField(event: RevealEvent) {
     el<HTMLElement>('idp-stat-fields').textContent = String(v.fieldsCount);
     el<HTMLElement>('idp-stat-items').textContent = String(v.lineItemCount);
     el<HTMLElement>('idp-stat-confidence').textContent = `${v.avgConfidencePercent}%`;
-    el<HTMLElement>('idp-result').hidden = false;
+    el<HTMLElement>('idp-processing').hidden = true;
+    el<HTMLElement>('idp-summary').hidden = false;
     setStage(0, 'done');
     setStage(1, 'done');
     setStage(2, 'active');

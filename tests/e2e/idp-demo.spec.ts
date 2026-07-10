@@ -130,3 +130,39 @@ test('PDF: shows a friendly error for a corrupt file', async ({ page }) => {
   await expect(page.locator('#idp-upload-error')).toBeVisible();
   await expect(page.locator('#idp-upload-error')).toContainText("Couldn't open that PDF");
 });
+
+test('shows a processing indicator immediately, before extracted data arrives', async ({ page }) => {
+  await page.route('**/api/idp-extract', async (route) => {
+    await new Promise((r) => setTimeout(r, 300));
+    await route.fulfill({ status: 200, contentType: 'text/event-stream', body: REVEAL_BODY });
+  });
+
+  await page.goto('/demos/idp');
+  await page.click('.sample[data-sample="clean"]');
+
+  await expect(page.locator('#idp-processing')).toBeVisible();
+  await expect(page.locator('#idp-summary')).toBeHidden();
+  await expect(page.locator('#idp-doc-image')).toBeVisible();
+
+  await expect(page.locator('#idp-summary')).toBeVisible();
+  await expect(page.locator('#idp-processing')).toBeHidden();
+  await expect(page.locator('#idp-field-vendor')).toHaveText('Acme Trading');
+});
+
+test('starting a second extraction clears stale data instead of flashing the previous result', async ({ page }) => {
+  await page.route('**/api/idp-extract', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/event-stream', body: REVEAL_BODY })
+  );
+  await page.goto('/demos/idp');
+  await page.click('.sample[data-sample="clean"]');
+  await expect(page.locator('#idp-field-vendor')).toHaveText('Acme Trading');
+
+  await page.route('**/api/idp-extract', async (route) => {
+    await new Promise((r) => setTimeout(r, 300));
+    await route.fulfill({ status: 200, contentType: 'text/event-stream', body: REVEAL_BODY });
+  });
+  await page.click('.sample[data-sample="angled"]');
+
+  await expect(page.locator('#idp-field-vendor')).toHaveText('–');
+  await expect(page.locator('#idp-processing')).toBeVisible();
+});

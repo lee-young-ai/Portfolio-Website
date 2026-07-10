@@ -8,6 +8,10 @@
     <div class="spacer"></div>
     <div class="badge-ok" id="idp-validated-badge" hidden>✓ Totals validated</div>
   </div>
+  <div class="processing" id="idp-processing" aria-live="polite" hidden>
+    <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+    <span class="processing-text">Analyzing your document…</span>
+  </div>
 
   <div class="split">
     <div class="doc">
@@ -49,6 +53,14 @@
 <style>
   .result{margin:24px 0}
   .summary{display:flex;align-items:center;gap:24px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 18px;margin-bottom:18px;flex-wrap:wrap}
+  .summary[hidden]{display:none}
+  .processing{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 18px;margin-bottom:18px;color:var(--muted);font-size:13px}
+  .processing[hidden]{display:none}
+  .processing .typing-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--amber);margin:0 1.5px;animation:idpblink 1.2s infinite}
+  .processing .typing-dot:nth-child(2){animation-delay:.2s}
+  .processing .typing-dot:nth-child(3){animation-delay:.4s}
+  @keyframes idpblink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+  .processing-text{margin-left:2px}
   .stat{display:flex;flex-direction:column}
   .stat .n{font-size:18px;font-weight:700;font-family:var(--font-head)}
   .stat .l{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
