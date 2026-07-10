@@ -1,22 +1,42 @@
 ---
 import type { ProjectEntry } from '../lib/projects.ts';
+import { Icon } from 'astro-icon/components';
 interface Props { project: ProjectEntry }
 const { project } = Astro.props;
 const { data } = project;
-const cls = ['card', 'proj', `span-${data.span}`, `row-${data.row}`, data.glow !== 'none' ? `glow-${data.glow}` : '', 'reveal'].filter(Boolean).join(' ');
+const cls = ['card', 'proj', `span-${data.span}`, `row-${data.row}`, `glow-${data.glow}`, 'reveal'].filter(Boolean).join(' ');
 ---
 <a class={cls} href={`/work/${project.id}`}>
-  <span class="tag mono">{data.tagline}</span>
-  <h3>{data.title}</h3>
-  <p>{data.summary}{data.metric && <> <span class="metric">{data.metric}</span></>}</p>
+  <div class="flow" aria-hidden="true" style={`--accent:var(--${data.glow})`}>
+    {data.icons.map((icon, i) => (
+      <>
+        <div class="node" style={`animation-delay:${i * 0.6}s`}>
+          <Icon name={`lucide:${icon}`} width={14} height={14} />
+        </div>
+        {i < data.icons.length - 1 && <span class="link"></span>}
+      </>
+    ))}
+  </div>
+  <div class="text">
+    <span class="tag mono">{data.tagline}</span>
+    <h3>{data.title}</h3>
+    <p>{data.summary}{data.metric && <> <span class="metric">{data.metric}</span></>}</p>
+  </div>
 </a>
 <style>
-  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:0 8px 24px rgba(60,45,30,.05);display:flex;flex-direction:column;justify-content:flex-end;transition:transform .25s,border-color .25s,box-shadow .25s}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:0 8px 24px rgba(60,45,30,.05);display:flex;flex-direction:column;justify-content:space-between;transition:transform .25s,border-color .25s,box-shadow .25s}
   .card:hover{transform:translateY(-4px);border-color:color-mix(in srgb, var(--coral) 50%, transparent);box-shadow:0 16px 36px rgba(60,45,30,.10)}
   .span-2{grid-column:span 2}
   .row-2{grid-row:span 2}
+  .glow-coral{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb, var(--coral) 14%, transparent),transparent 55%),var(--card)}
   .glow-amber{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb, var(--amber) 14%, transparent),transparent 55%),var(--card)}
   .glow-violet{background:radial-gradient(120% 120% at 0% 100%,color-mix(in srgb, var(--violet) 14%, transparent),transparent 55%),var(--card)}
+  .glow-indigo{background:radial-gradient(120% 120% at 0% 100%,color-mix(in srgb, var(--indigo) 14%, transparent),transparent 55%),var(--card)}
+  .glow-teal{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb, var(--teal) 14%, transparent),transparent 55%),var(--card)}
+  .flow{display:flex;align-items:center;gap:5px;margin-bottom:14px}
+  .node{width:26px;height:26px;border-radius:8px;background:color-mix(in srgb, var(--accent) 15%, transparent);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:0 0 auto;animation:tilepulse 2.4s linear infinite}
+  .link{flex:0 0 14px;height:2px;background:color-mix(in srgb, var(--accent) 35%, transparent);border-radius:2px}
+  @keyframes tilepulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent)}50%{box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent)}}
   .tag{font-size:11px;color:var(--muted)}
   h3{font-size:19px;font-weight:600;margin:6px 0}
   p{color:var(--muted);font-size:13px}
