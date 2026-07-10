@@ -27,12 +27,15 @@ const cls = ['card', 'proj', `span-${data.span}`, `row-${data.row}`, `glow-${dat
   .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:0 8px 24px rgba(60,45,30,.05);display:flex;flex-direction:column;justify-content:space-between;transition:transform .25s,border-color .25s,box-shadow .25s}
   .card:hover{transform:translateY(-4px);border-color:color-mix(in srgb, var(--coral) 50%, transparent);box-shadow:0 16px 36px rgba(60,45,30,.10)}
   .span-2{grid-column:span 2}
-  .row-2{grid-row:span 2}
-  .glow-coral{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb, var(--coral) 14%, transparent),transparent 55%),var(--card)}
-  .glow-amber{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb, var(--amber) 14%, transparent),transparent 55%),var(--card)}
-  .glow-violet{background:radial-gradient(120% 120% at 0% 100%,color-mix(in srgb, var(--violet) 14%, transparent),transparent 55%),var(--card)}
-  .glow-indigo{background:radial-gradient(120% 120% at 0% 100%,color-mix(in srgb, var(--indigo) 14%, transparent),transparent 55%),var(--card)}
-  .glow-teal{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb, var(--teal) 14%, transparent),transparent 55%),var(--card)}
+  .row-2{grid-row:span 2;justify-content:center;--dots:8%}
+  .row-2 .flow{gap:10px;margin-bottom:22px}
+  .row-2 .node{width:44px;height:44px;border-radius:12px}
+  .row-2 .link{flex:0 0 26px}
+  .glow-coral{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb, var(--coral) 14%, transparent),transparent 55%),radial-gradient(color-mix(in srgb, var(--ink) var(--dots, 0%), transparent) 1px,transparent 1px) 0 0/20px 20px,var(--card)}
+  .glow-amber{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb, var(--amber) 14%, transparent),transparent 55%),radial-gradient(color-mix(in srgb, var(--ink) var(--dots, 0%), transparent) 1px,transparent 1px) 0 0/20px 20px,var(--card)}
+  .glow-violet{background:radial-gradient(120% 120% at 0% 100%,color-mix(in srgb, var(--violet) 14%, transparent),transparent 55%),radial-gradient(color-mix(in srgb, var(--ink) var(--dots, 0%), transparent) 1px,transparent 1px) 0 0/20px 20px,var(--card)}
+  .glow-indigo{background:radial-gradient(120% 120% at 0% 100%,color-mix(in srgb, var(--indigo) 14%, transparent),transparent 55%),radial-gradient(color-mix(in srgb, var(--ink) var(--dots, 0%), transparent) 1px,transparent 1px) 0 0/20px 20px,var(--card)}
+  .glow-teal{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb, var(--teal) 14%, transparent),transparent 55%),radial-gradient(color-mix(in srgb, var(--ink) var(--dots, 0%), transparent) 1px,transparent 1px) 0 0/20px 20px,var(--card)}
   .flow{display:flex;align-items:center;gap:5px;margin-bottom:14px}
   .node{width:26px;height:26px;border-radius:8px;background:color-mix(in srgb, var(--accent) 15%, transparent);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:0 0 auto;animation:tilepulse 2.4s linear infinite}
   .link{flex:0 0 14px;height:2px;background:color-mix(in srgb, var(--accent) 35%, transparent);border-radius:2px}
