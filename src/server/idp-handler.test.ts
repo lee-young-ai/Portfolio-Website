@@ -90,6 +90,21 @@ describe('handleIdpRequest', () => {
     expect(waitUntil).toHaveBeenCalled();
   });
 
+  it('returns limitReached: true in the JSON body once the lifetime limit is hit (not just a plain rate-limit message)', async () => {
+    const { env } = makeEnv();
+    const kvStore = new Map<string, string>();
+    env.RATE_LIMIT_KV = {
+      get: vi.fn(async (key: string) => (key.startsWith('rate:lifetime:') ? '3' : (kvStore.get(key) ?? null))),
+      put: vi.fn(async (key: string, value: string) => {
+        kvStore.set(key, value);
+      }),
+    };
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, vi.fn());
+    expect(res.status).toBe(429);
+    const json = await res.json();
+    expect(json).toEqual({ error: "You've used all 3 free tries for this demo.", limitReached: true });
+  });
+
   it('is not rate limited by Demo 01 agent-handler traffic already recorded against the bare IP', async () => {
     // Simulate Demo 01's agent-handler having already driven the shared IP
     // (via the un-namespaced `rate:min:<ip>:<bucket>` key) up to its own,

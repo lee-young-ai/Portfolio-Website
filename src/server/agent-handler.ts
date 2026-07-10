@@ -1,6 +1,6 @@
 import type { AiBinding, VectorizeBinding, D1Binding, KvBinding, ChatMessage } from './types';
 import { checkInput } from './guardrails';
-import { checkRateLimit } from './ratelimit';
+import { checkUsageLimit } from './ratelimit';
 import { verifyTurnstile } from './turnstile';
 import { errorMessage } from './log';
 import { logUsage } from './db/usage-log';
@@ -28,11 +28,11 @@ export interface AgentRequestBody {
 }
 
 const RATE_LIMIT_PER_MINUTE = 5;
-const RATE_LIMIT_PER_DAY = 30;
+const LIFETIME_LIMIT = 3;
 const RETRIEVAL_TOP_K = 4;
 
-function jsonError(status: number, error: string): Response {
-  return new Response(JSON.stringify({ error }), { status, headers: { 'Content-Type': 'application/json' } });
+function jsonError(status: number, error: string, extra?: Record<string, unknown>): Response {
+  return new Response(JSON.stringify({ error, ...extra }), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
 export async function handleAgentRequest(
@@ -59,12 +59,15 @@ export async function handleAgentRequest(
     return jsonError(403, 'Verification failed');
   }
 
-  const withinLimit = await checkRateLimit(env.RATE_LIMIT_KV, ip, now, RATE_LIMIT_PER_MINUTE, RATE_LIMIT_PER_DAY);
-  if (!withinLimit) {
+  const usageResult = await checkUsageLimit(env.RATE_LIMIT_KV, ip, now, RATE_LIMIT_PER_MINUTE, LIFETIME_LIMIT);
+  if (usageResult !== 'ok') {
     waitUntil(
       logUsage(env.DB, { ip, messageLength: body.message.length, usedTool: null, rateLimited: true, guardrailBlocked: false })
         .catch((e) => console.error('agent-chat: usage log write failed', errorMessage(e)))
     );
+    if (usageResult === 'lifetime-limited') {
+      return jsonError(429, "You've used all 3 free tries for this demo.", { limitReached: true });
+    }
     return jsonError(429, 'Rate limit reached — try again shortly.');
   }
 

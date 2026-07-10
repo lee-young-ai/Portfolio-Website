@@ -1,5 +1,5 @@
 import type { AiBinding, D1Binding, KvBinding } from './types';
-import { checkRateLimit } from './ratelimit';
+import { checkUsageLimit } from './ratelimit';
 import { verifyTurnstile } from './turnstile';
 import { logIdpUsage } from './db/idp-usage-log';
 import { runVisionExtraction } from './idp/provider';
@@ -24,12 +24,12 @@ export interface IdpRequestBody {
 }
 
 const RATE_LIMIT_PER_MINUTE = 3;
-const RATE_LIMIT_PER_DAY = 20;
+const LIFETIME_LIMIT = 3;
 const MAX_DATA_URL_LENGTH = 7_000_000;
 const UNREADABLE_MESSAGE = "Couldn't read this document — try another sample.";
 
-function jsonError(status: number, error: string): Response {
-  return new Response(JSON.stringify({ error }), { status, headers: { 'Content-Type': 'application/json' } });
+function jsonError(status: number, error: string, extra?: Record<string, unknown>): Response {
+  return new Response(JSON.stringify({ error, ...extra }), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
 function sseResponse(stream: ReadableStream<Uint8Array>): Response {
@@ -73,13 +73,16 @@ export async function handleIdpRequest(
   // the same RATE_LIMIT_KV, keyed only on bare IP). Without this, a visitor
   // who hits Demo 01 first can trip IDP's stricter limit on a counter IDP
   // never incremented itself. `ip` itself is left untouched for logging.
-  const withinLimit = await checkRateLimit(env.RATE_LIMIT_KV, `idp:${ip}`, now, RATE_LIMIT_PER_MINUTE, RATE_LIMIT_PER_DAY);
-  if (!withinLimit) {
+  const usageResult = await checkUsageLimit(env.RATE_LIMIT_KV, `idp:${ip}`, now, RATE_LIMIT_PER_MINUTE, LIFETIME_LIMIT);
+  if (usageResult !== 'ok') {
     waitUntil(
       logIdpUsage(env.DB, {
         ip, docSource: body.docSource, avgConfidence: null, validationPassed: false, rateLimited: true, guardrailBlocked: false,
       }).catch((e) => console.error('idp-extract: usage log write failed', errorMessage(e)))
     );
+    if (usageResult === 'lifetime-limited') {
+      return jsonError(429, "You've used all 3 free tries for this demo.", { limitReached: true });
+    }
     return jsonError(429, 'Rate limit reached — try again shortly.');
   }
 
