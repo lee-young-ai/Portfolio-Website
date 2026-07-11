@@ -2,7 +2,7 @@
 title: WebAuthn Biometric Approval Workflow
 tagline: WebAuthn · Biometric Security · Enterprise SaaS
 summary: Passwordless biometric authentication securing high-stakes document approvals in production.
-featured: true
+featured: false
 order: 4
 span: "2"
 row: "1"

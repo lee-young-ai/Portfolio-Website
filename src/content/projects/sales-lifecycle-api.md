@@ -3,7 +3,7 @@ title: High-Throughput Sales Lifecycle API Orchestration
 tagline: Backend Architecture · RPA
 summary: High-availability API sync for sales registration and commission submission in IFCA property systems.
 featured: true
-order: 5
+order: 3
 span: "1"
 row: "1"
 glow: indigo
