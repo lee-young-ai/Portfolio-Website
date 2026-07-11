@@ -4,7 +4,7 @@ tagline: Computer Vision · IDP · Data Engineering
 summary: Telegram → Dify → Activepieces → SQL Accounting. Eliminated manual GRN & PI creation.
 metric: "95%"
 featured: true
-order: 4
+order: 3
 span: "1"
 row: "1"
 glow: amber

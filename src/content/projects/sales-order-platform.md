@@ -3,7 +3,7 @@ title: Sales Order Automation Platform
 tagline: Angular · Java · PostgreSQL
 summary: Order-submission form, approval logic, and ERP sync with automated notifications.
 featured: true
-order: 3
+order: 2
 span: "1"
 row: "1"
 glow: green
