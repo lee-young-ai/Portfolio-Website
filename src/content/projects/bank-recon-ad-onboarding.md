@@ -4,7 +4,7 @@ tagline: RPA · Automation · Active Directory
 summary: Architected backend pipelines for reconciliations and AD user onboarding.
 metric: "90%"
 featured: true
-order: 4
+order: 6
 span: "2"
 row: "1"
 glow: coral

@@ -13,7 +13,7 @@ const projects = defineCollection({
     span: z.enum(['1', '2']).default('1'),  // bento column span
     row: z.enum(['1', '2']).default('1'),   // bento row span
     icons: z.tuple([z.string(), z.string(), z.string()]),
-    glow: z.enum(['coral', 'amber', 'violet', 'indigo', 'teal']),
+    glow: z.enum(['coral', 'amber', 'violet', 'indigo', 'teal', 'green', 'rose']),
     repo: z.string().url().optional(),
   }),
 });

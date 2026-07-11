@@ -3,7 +3,7 @@ title: Retail Computer Vision & Data Analytics
 tagline: ML · Computer Vision
 summary: Object-detection annotation and ML business analysis for large-scale retail.
 featured: true
-order: 5
+order: 7
 span: "1"
 row: "1"
 glow: teal

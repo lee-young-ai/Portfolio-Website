@@ -1,8 +1,8 @@
 ---
 title: Autonomous Enterprise Finance AI Agent
-tagline: Agentic AI · Core LLMs · Python
+tagline: Agentic AI · Gemini 2.5 · Python
 summary: Reads transaction docs, runs variance analysis & SOX testing, and generates leadership-ready Excel/PDF reports.
-metric: "+20%"
+metric: "90%"
 featured: true
 order: 1
 span: "2"
@@ -16,12 +16,12 @@ Finance teams spent days manually reading transaction documents, running varianc
 analysis and SOX compliance testing, and hand-formatting leadership reports.
 
 ## What I built
-An autonomous Finance AI Agent that ingests raw multi-format files, understands
-complex context via LLM reasoning, and dynamically generates tailor-made financial
-reports (Excel/PDF) matching strict leadership layouts. It automates variance
-analysis, ledger reconciliations, journal entries, and SOX testing, and drives an
-Agentic sales-order lifecycle with human-in-the-loop validation and ERP sync.
+Engineered SkyRidge's LLM-based document-extraction module (Gemini 2.5), feeding
+an autonomous Finance AI Agent that understands complex context via LLM
+reasoning and dynamically generates tailor-made financial reports (Excel/PDF)
+matching strict leadership layouts. Automates variance analysis, ledger
+reconciliations, journal entries, and SOX testing.
 
 ## Result
-Accelerated executive approval workflows by **20%** via a secure WebAuthn biometric
-authentication layer, while maintaining enterprise-grade reliability.
+Reached **90%** extraction accuracy on complex transaction documents, powering
+leadership-ready reporting with enterprise-grade reliability.
