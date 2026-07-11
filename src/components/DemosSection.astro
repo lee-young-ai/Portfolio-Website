@@ -24,7 +24,6 @@ import DemoCard from './DemoCard.astro';
       </a>
       <div class="minis">
         <DemoCard slug="idp" badge="Demo 02 — IDP" accent="amber" title="Document → structured data" desc="Paste an invoice / delivery order — watch it extract clean JSON." />
-        <DemoCard slug="automation-blueprint" badge="Demo 03 — Agent" accent="violet" title="Workflow → automation blueprint" desc="Describe a manual task; get a runnable n8n / Activepieces plan." />
       </div>
     </div>
   </div>
@@ -52,4 +51,5 @@ import DemoCard from './DemoCard.astro';
   .msg.a .mono{color:var(--coral-text)}
   .run{display:inline-block;color:var(--coral-text);font-size:12px;margin-top:14px}
   .minis{display:flex;flex-direction:column;gap:20px}
+  .minis :global(.card){flex:1;display:flex;flex-direction:column;justify-content:center}
 </style>
