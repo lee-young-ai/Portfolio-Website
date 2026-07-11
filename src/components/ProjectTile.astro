@@ -38,14 +38,14 @@ const cls = ['card', 'proj', `span-${data.span}`, `row-${data.row}`, `glow-${dat
   .glow-teal{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb, var(--teal) 14%, transparent),transparent 55%),radial-gradient(color-mix(in srgb, var(--ink) var(--dots, 0%), transparent) 1px,transparent 1px) 0 0/20px 20px,var(--card)}
   .glow-green{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb, var(--green) 14%, transparent),transparent 55%),radial-gradient(color-mix(in srgb, var(--ink) var(--dots, 0%), transparent) 1px,transparent 1px) 0 0/20px 20px,var(--card)}
   .glow-rose{background:radial-gradient(120% 120% at 0% 100%,color-mix(in srgb, var(--rose) 14%, transparent),transparent 55%),radial-gradient(color-mix(in srgb, var(--ink) var(--dots, 0%), transparent) 1px,transparent 1px) 0 0/20px 20px,var(--card)}
-  .flow{display:flex;align-items:center;gap:5px;margin-bottom:14px}
+  .flow{display:flex;align-items:center;gap:5px;margin-bottom:10px}
   .node{width:26px;height:26px;border-radius:8px;background:color-mix(in srgb, var(--accent) 15%, transparent);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:0 0 auto;animation:tilepulse 2.4s linear infinite}
   .link{flex:0 0 14px;height:2px;background:color-mix(in srgb, var(--accent) 35%, transparent);border-radius:2px}
   @keyframes tilepulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent)}50%{box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent)}}
   .tag{font-size:11px;color:var(--muted)}
-  h3{font-size:19px;font-weight:600;margin:6px 0}
-  p{color:var(--muted);font-size:13px}
+  h3{font-size:19px;font-weight:600;margin:3px 0}
+  p{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
   .metric{font-family:var(--font-head);font-weight:700;color:var(--coral-text)}
-  @media(max-width:820px){.span-2{grid-column:span 2}.row-2{grid-row:auto}}
+  @media(max-width:820px){.span-2{grid-column:span 2}.row-2{grid-row:auto}.row-2 .flow{gap:5px;margin-bottom:10px}.row-2 .node{width:26px;height:26px;border-radius:8px}.row-2 .link{flex:0 0 14px}}
   @media(max-width:520px){.span-2{grid-column:auto}}
 </style>
