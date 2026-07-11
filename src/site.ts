@@ -7,5 +7,14 @@ export const SITE = {
   github: 'https://github.com/leeyoung0428-bunnies',
   resumeUrl: '/resume.pdf',
   tagline: 'Agentic AI, Intelligent Document Processing, and RPA that turn unstructured files into finished, ERP-synced work.',
-  skills: ['Gemini · GPT · Qwen', 'Agentic AI', 'RAG', 'IDP', 'Computer Vision', 'WebAuthn', 'Cyclone RPA', 'UiPath', 'n8n', 'Activepieces', 'Dify', 'Python', 'Java', 'TypeScript', 'Angular', 'SQL / PostgreSQL', 'Cloudflare Workers', 'Claude Code', 'Git / GitLab'],
+  skills: [
+    'Gemini · GPT · Llama · Qwen', 'Agentic AI', 'RAG',
+    'Vector Embeddings & Semantic Search', 'LLM Tool-Calling · Prompt Engineering',
+    'IDP · Vision-LLM Extraction', 'Computer Vision', 'WebAuthn / Biometric Auth',
+    'Cyclone RPA & ezIDP', 'UiPath', 'n8n', 'Activepieces', 'Dify', 'Workflow Automation',
+    'Cloudflare Workers · Workers AI', 'Vectorize · D1 · KV · Turnstile', 'Serverless Architecture',
+    'Claude Code', 'Antigravity · Codex',
+    'Python', 'Java', 'PHP', 'JavaScript / TypeScript', 'Angular', 'Astro', 'SQL / PostgreSQL', 'Git / GitLab',
+    'Playwright · Vitest', 'axe-core · TDD',
+  ],
 } as const;
