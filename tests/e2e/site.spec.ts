@@ -22,6 +22,38 @@ test('home has no horizontal scroll at 375px', async ({ page }) => {
   expect(overflow).toBe(false);
 });
 
+test('agent-observability trend chart has no horizontal scroll at 375px', async ({ page }) => {
+  // Regression guard for a bug where the CSS-only tooltip on the 14-day
+  // trend chart's edge bars (.obs-bar::after, white-space:nowrap, centered
+  // via left:50%) extended past the viewport's right edge at narrow widths.
+  // scrollWidth counts hover-only boxes even when never actually shown, so
+  // this only reproduces with real bars in the DOM — mock the API the same
+  // way the other demo pages' specs do, since `npm run preview` serves the
+  // static build without the Cloudflare Pages Functions that back it.
+  const dailySeries = Array.from({ length: 14 }, (_, i) => ({
+    date: `2026-07-${String(i + 1).padStart(2, '0')}`,
+    chatCount: (i % 5) + 1,
+    idpCount: i % 3,
+  }));
+  await page.route('**/api/observability', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        chat: { totalRequests: 153, totalRequests7d: 55, avgLatencyMs: 812, guardrailBlockRate: 0.02, rateLimitedRate: 0.01, toolUsage: [{ tool: 'search_projects', count: 10 }] },
+        idp: { totalRequests: 30, totalRequests7d: 10, avgLatencyMs: 500, avgConfidence: 0.91, validationPassRate: 0.95, guardrailBlockRate: 0, rateLimitedRate: 0 },
+        dailySeries,
+      }),
+    })
+  );
+
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/demos/agent-observability');
+  await page.waitForSelector('.obs-bar', { state: 'attached' });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  expect(overflow).toBe(false);
+});
+
 test('nav anchor jumps to work section', async ({ page }) => {
   await page.goto('/');
   await page.click('nav a[href="/#work"]');
