@@ -7,6 +7,7 @@ import IdpFlowTrace from '../../components/IdpFlowTrace.astro';
 import IdpUploadPanel from '../../components/IdpUploadPanel.astro';
 import IdpResultPanel from '../../components/IdpResultPanel.astro';
 import DemoLimitReached from '../../components/DemoLimitReached.astro';
+import ObservabilityDashboard from '../../components/ObservabilityDashboard.astro';
 import { SITE } from '../../site.ts';
 
 export function getStaticPaths() {
@@ -25,12 +26,12 @@ export function getStaticPaths() {
       stack: ['Vision/text LLM extraction', 'Schema-constrained JSON output', 'Streaming results', 'No OCR server needed'],
       status: 'Live — powered by Cloudflare Workers AI vision extraction.',
     },
-    'automation-blueprint': {
-      title: 'Workflow → automation blueprint',
-      badge: 'Demo 03 — Agent',
-      blurb: 'Describe a manual task and get a runnable automation plan (steps, tools, triggers) in n8n / Activepieces style.',
-      stack: ['Task decomposition', 'Tool selection reasoning', 'Structured plan output'],
-      status: 'Coming in Phase 2.',
+    'agent-observability': {
+      title: 'Real-time agent telemetry',
+      badge: 'Demo 03 — Observability',
+      blurb: "Live latency, guardrail, and reliability stats — pulled straight from this site's own request logs, watching the two demos above in production.",
+      stack: ['D1 aggregate queries', 'Latency instrumentation', 'Guardrail / rate-limit rate tracking', 'Zero PII — hashed IPs, aggregates only'],
+      status: 'Live — real telemetry, updated on every request to Demo 01 and Demo 02.',
     },
   } as const;
   return Object.entries(demos).map(([slug, demo]) => ({ params: { slug }, props: { demo } }));
@@ -40,7 +41,7 @@ const { slug } = Astro.params;
 ---
 <Base title={`${demo.title} — Live AI Demo — ${SITE.name}`} description={demo.blurb}>
   <Nav />
-  <main id="main" class={`wrap article${slug === 'ask-my-agent' || slug === 'idp' ? ' wide' : ''}`}>
+  <main id="main" class={`wrap article${slug === 'ask-my-agent' || slug === 'idp' || slug === 'agent-observability' ? ' wide' : ''}`}>
     <a class="back" href="/#demos">← Back to demos</a>
     <span class="tag mono">{demo.badge}</span>
     <h1>{demo.title}</h1>
@@ -60,6 +61,7 @@ const { slug } = Astro.params;
         <DemoLimitReached id="idp-limit-reached" message="You've used all 3 free document extractions. Interested in something like this for your team?" />
       </>
     )}
+    {slug === 'agent-observability' && <ObservabilityDashboard />}
     {slug === 'ask-my-agent' && (
       <div id="chat-widget" class="chatcard">
         <div class="chatcard-head">
@@ -176,18 +178,20 @@ const { slug } = Astro.params;
   .how-head h2{font-size:15px;margin:0}
   .how-toggle{font-size:11px;color:var(--muted);background:none;border:none;cursor:pointer;padding:0 8px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
 </style>
-{/* These three script tags are intentionally unconditional (not gated by
+{/* These script tags are intentionally unconditional (not gated by
    `{slug === '...' && ...}`) even though only one demo's markup exists per
    static page. Astro's script hoisting/bundling for a getStaticPaths()
    template keys chunks by tag position within the component rather than by
    which conditional branch is actually live for a given generated path, so
    two structurally-parallel conditional <script> blocks here caused their
    bundled chunks to swap between /demos/ask-my-agent and /demos/idp in the
-   static build (each page got the other's script). Both agent-chat.ts and
-   idp-demo.ts already guard every DOM lookup with `document.getElementById`
-   + optional chaining, so loading a script whose target elements aren't on
-   the current page is a harmless no-op — making the tags unconditional
-   sidesteps the hoisting bug entirely instead of fighting it. */}
+   static build (each page got the other's script). agent-chat.ts,
+   idp-demo.ts, and observability.ts all already guard every DOM lookup with
+   `document.getElementById` + optional chaining, so loading a script whose
+   target elements aren't on the current page is a harmless no-op — making
+   the tags unconditional sidesteps the hoisting bug entirely instead of
+   fighting it. */}
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script>import '../../scripts/agent-chat.ts';</script>
 <script>import '../../scripts/idp-demo.ts';</script>
+<script>import '../../scripts/observability.ts';</script>

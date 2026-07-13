@@ -1,0 +1,84 @@
+---
+---
+<div id="obs-dashboard" class="obs-dashboard">
+  <p class="obs-loading" id="obs-loading" aria-live="polite">Loading live telemetry…</p>
+  <div class="obs-content" id="obs-content" hidden>
+    <div class="obs-stats">
+      <div class="obs-stat"><span class="obs-n" id="obs-stat-total">–</span><span class="obs-l">Total requests</span></div>
+      <div class="obs-stat"><span class="obs-n" id="obs-stat-7d">–</span><span class="obs-l">Requests (7d)</span></div>
+      <div class="obs-stat"><span class="obs-n" id="obs-stat-latency">–</span><span class="obs-l">Avg. latency</span></div>
+      <div class="obs-stat"><span class="obs-n" id="obs-stat-blocked">–</span><span class="obs-l">Guardrail block rate</span></div>
+    </div>
+
+    <div class="obs-section">
+      <h2>Requests per day (last 14 days)</h2>
+      <div class="obs-trend" id="obs-trend"></div>
+      <p class="obs-empty" id="obs-trend-empty" hidden>Not enough data yet — check back after a few more visitors try the demos.</p>
+    </div>
+
+    <div class="obs-section">
+      <h2>Tool usage — Finance AI Agent</h2>
+      <ul class="obs-tools" id="obs-tools"></ul>
+      <p class="obs-empty" id="obs-tools-empty" hidden>No tool calls recorded yet.</p>
+    </div>
+
+    <div class="obs-section">
+      <h2>Document extraction — IDP</h2>
+      <div class="obs-stats">
+        <div class="obs-stat"><span class="obs-n" id="obs-stat-idp-total">–</span><span class="obs-l">Total extractions</span></div>
+        <div class="obs-stat"><span class="obs-n" id="obs-stat-idp-confidence">–</span><span class="obs-l">Avg. confidence</span></div>
+        <div class="obs-stat"><span class="obs-n" id="obs-stat-idp-validated">–</span><span class="obs-l">Validation pass rate</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="obs-error" id="obs-error" hidden>Couldn't load live telemetry right now — try refreshing.</p>
+</div>
+<style>
+  .obs-dashboard{margin:24px 0}
+  .obs-loading{color:var(--muted);font-size:14px}
+  .obs-error{color:var(--coral-text);font-size:14px}
+  .obs-error[hidden],.obs-content[hidden]{display:none}
+  .obs-stats{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:28px}
+  .obs-stat{flex:1 1 160px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+  .obs-n{display:block;font-family:var(--font-head);font-size:28px;font-weight:700}
+  .obs-l{color:var(--muted);font-size:12px}
+  .obs-section{margin-bottom:32px}
+  .obs-section h2{font-size:15px;margin-bottom:12px}
+
+  /* 14 fixed daily buckets: a CSS grid gives each bar an equal-width band
+     (per dataviz mark spec) while letting the bar itself cap out narrower
+     than the band, so unused width reads as air rather than a stretched
+     block. No wrapper elements are added — observability.ts (kept verbatim
+     per spec) appends bars as flat siblings of #obs-trend, so grid-auto-flow
+     placement is what lets a fixed 14-column template line them up without
+     any script changes.
+
+     :global() is required on every .obs-bar / .obs-tools li rule below —
+     same reason documented in [slug].astro for .msg-row/.chat-msg: these
+     elements are created at runtime via document.createElement() in
+     observability.ts, so they never receive Astro's build-time
+     data-astro-cid-* scoping attribute. Without :global(), these rules
+     compile to e.g. .obs-bar[data-astro-cid-xxx] and silently never match,
+     leaving every bar background transparent and every cap unapplied. */
+  .obs-trend{display:grid;grid-template-columns:repeat(14, 1fr);align-items:end;gap:3px;height:120px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 10px 10px}
+  :global(.obs-bar){justify-self:center;width:100%;max-width:22px;background:var(--indigo);border-radius:4px 4px 1px 1px;min-height:3px;position:relative;cursor:default;transition:background-color .15s ease, transform .15s ease;transform-origin:bottom}
+  :global(.obs-bar:hover){background:var(--coral);transform:scaleY(1.03)}
+
+  /* CSS-only tooltip sourced from the same `title` attribute the script
+     already sets (no extra DOM, no extra JS) — the native browser tooltip
+     still fires too as an accessible fallback; this one just appears
+     instantly on hover instead of after the browser's title-attr delay. */
+  :global(.obs-bar::after){content:attr(title);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%) translateY(4px);white-space:nowrap;background:var(--ink);color:var(--card);font-family:var(--font-mono);font-size:10px;line-height:1;padding:5px 8px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .12s ease, transform .12s ease;z-index:1}
+  :global(.obs-bar::before){content:"";position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);border:4px solid transparent;border-top-color:var(--ink);opacity:0;transition:opacity .12s ease;z-index:1}
+  :global(.obs-bar:hover::after),:global(.obs-bar:hover::before){opacity:1}
+  :global(.obs-bar:hover::after){transform:translateX(-50%) translateY(0)}
+
+  .obs-tools{list-style:none;display:flex;flex-wrap:wrap;gap:9px}
+  :global(.obs-tools li){font-size:12px;font-family:var(--font-mono);background:color-mix(in srgb, var(--card) 70%, transparent);border:1px solid var(--border);padding:6px 12px;border-radius:9px}
+  .obs-empty{color:var(--muted);font-size:13px}
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.obs-bar){transition:none}
+    :global(.obs-bar::after),:global(.obs-bar::before){transition:none}
+  }
+</style>
