@@ -62,7 +62,7 @@ export async function handleAgentRequest(
   const usageResult = await checkUsageLimit(env.RATE_LIMIT_KV, ip, now, RATE_LIMIT_PER_MINUTE, LIFETIME_LIMIT);
   if (usageResult !== 'ok') {
     waitUntil(
-      logUsage(env.DB, { ip, messageLength: body.message.length, usedTool: null, rateLimited: true, guardrailBlocked: false })
+      logUsage(env.DB, { ip, messageLength: body.message.length, usedTool: null, rateLimited: true, guardrailBlocked: false, latencyMs: Date.now() - now })
         .catch((e) => console.error('agent-chat: usage log write failed', errorMessage(e)))
     );
     if (usageResult === 'lifetime-limited') {
@@ -74,7 +74,7 @@ export async function handleAgentRequest(
   const guardrail = checkInput(body.message);
   if (!guardrail.ok) {
     waitUntil(
-      logUsage(env.DB, { ip, messageLength: body.message.length, usedTool: null, rateLimited: false, guardrailBlocked: true })
+      logUsage(env.DB, { ip, messageLength: body.message.length, usedTool: null, rateLimited: false, guardrailBlocked: true, latencyMs: Date.now() - now })
         .catch((e) => console.error('agent-chat: usage log write failed', errorMessage(e)))
     );
     return jsonError(400, guardrail.reason);
@@ -109,7 +109,11 @@ export async function handleAgentRequest(
     const sse = createSseStream(stream, extractWorkersAiDelta, { citations });
 
     waitUntil(
-      logUsage(env.DB, { ip, messageLength: body.message.length, usedTool, rateLimited: false, guardrailBlocked: false })
+      // latencyMs measures time-to-stream-start (embedding + retrieval +
+      // tool-decision + SSE stream initiation), not full generation time —
+      // the handler hands the stream to the client here and can't measure
+      // past that point.
+      logUsage(env.DB, { ip, messageLength: body.message.length, usedTool, rateLimited: false, guardrailBlocked: false, latencyMs: Date.now() - now })
         .catch((e) => console.error('agent-chat: usage log write failed', errorMessage(e)))
     );
 

@@ -16,10 +16,11 @@ describe('logIdpUsage', () => {
       validationPassed: true,
       rateLimited: false,
       guardrailBlocked: false,
+      latencyMs: 890,
     });
 
     const expectedHash = await hashIp('1.2.3.4');
-    expect(bind).toHaveBeenCalledWith(expectedHash, 'sample', 0.9, 1, 0, 0);
+    expect(bind).toHaveBeenCalledWith(expectedHash, 'sample', 0.9, 1, 0, 0, 890);
     expect(run).toHaveBeenCalled();
   });
 
@@ -35,8 +36,9 @@ describe('logIdpUsage', () => {
       validationPassed: false,
       rateLimited: true,
       guardrailBlocked: false,
+      latencyMs: 15,
     });
 
-    expect(bind).toHaveBeenCalledWith(expect.any(String), 'upload', null, 0, 1, 0);
+    expect(bind).toHaveBeenCalledWith(expect.any(String), 'upload', null, 0, 1, 0, 15);
   });
 });

@@ -20,13 +20,13 @@ describe('logUsage', () => {
     const prepare = vi.fn().mockReturnValue({ bind });
     const db: D1Binding = { prepare };
 
-    await logUsage(db, { ip: '1.2.3.4', messageLength: 42, usedTool: 'get_project', rateLimited: false, guardrailBlocked: false });
+    await logUsage(db, { ip: '1.2.3.4', messageLength: 42, usedTool: 'get_project', rateLimited: false, guardrailBlocked: false, latencyMs: 340 });
 
     expect(prepare).toHaveBeenCalledWith(
-      'INSERT INTO usage_log (ip_hash, message_length, used_tool, rate_limited, guardrail_blocked) VALUES (?, ?, ?, ?, ?)'
+      'INSERT INTO usage_log (ip_hash, message_length, used_tool, rate_limited, guardrail_blocked, latency_ms) VALUES (?, ?, ?, ?, ?, ?)'
     );
     const expectedHash = await hashIp('1.2.3.4');
-    expect(bind).toHaveBeenCalledWith(expectedHash, 42, 'get_project', 0, 0);
+    expect(bind).toHaveBeenCalledWith(expectedHash, 42, 'get_project', 0, 0, 340);
     expect(run).toHaveBeenCalled();
   });
 
@@ -35,8 +35,8 @@ describe('logUsage', () => {
     const bind = vi.fn().mockReturnValue({ run });
     const db: D1Binding = { prepare: vi.fn().mockReturnValue({ bind }) };
 
-    await logUsage(db, { ip: '1.2.3.4', messageLength: 5, usedTool: null, rateLimited: true, guardrailBlocked: true });
+    await logUsage(db, { ip: '1.2.3.4', messageLength: 5, usedTool: null, rateLimited: true, guardrailBlocked: true, latencyMs: 12 });
 
-    expect(bind).toHaveBeenCalledWith(expect.any(String), 5, null, 1, 1);
+    expect(bind).toHaveBeenCalledWith(expect.any(String), 5, null, 1, 1, 12);
   });
 });

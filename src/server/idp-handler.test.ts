@@ -175,4 +175,37 @@ describe('handleIdpRequest', () => {
     expect(consoleSpy).toHaveBeenCalledWith('idp-extract: usage log write failed', 'db unavailable');
     consoleSpy.mockRestore();
   });
+
+  it('records a non-negative latency_ms on the rate-limited logging path', async () => {
+    const { env, dbBind } = makeEnv({ rateLimitOk: false });
+    const waitUntilPromises: Promise<unknown>[] = [];
+    const waitUntil = vi.fn((p: Promise<unknown>) => waitUntilPromises.push(p));
+    await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
+    await Promise.all(waitUntilPromises);
+    const lastCall = dbBind.mock.calls.at(-1)!;
+    expect(lastCall[6]).toEqual(expect.any(Number));
+    expect(lastCall[6] as number).toBeGreaterThanOrEqual(0);
+  });
+
+  it('records a non-negative latency_ms on the success logging path', async () => {
+    const { env, dbBind } = makeEnv();
+    const waitUntilPromises: Promise<unknown>[] = [];
+    const waitUntil = vi.fn((p: Promise<unknown>) => waitUntilPromises.push(p));
+    await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
+    await Promise.all(waitUntilPromises);
+    const lastCall = dbBind.mock.calls.at(-1)!;
+    expect(lastCall[6]).toEqual(expect.any(Number));
+    expect(lastCall[6] as number).toBeGreaterThanOrEqual(0);
+  });
+
+  it('records a non-negative latency_ms on the parse-failure logging path', async () => {
+    const { env, dbBind } = makeEnv({ aiResponse: 'I could not read this image.' });
+    const waitUntilPromises: Promise<unknown>[] = [];
+    const waitUntil = vi.fn((p: Promise<unknown>) => waitUntilPromises.push(p));
+    await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
+    await Promise.all(waitUntilPromises);
+    const lastCall = dbBind.mock.calls.at(-1)!;
+    expect(lastCall[6]).toEqual(expect.any(Number));
+    expect(lastCall[6] as number).toBeGreaterThanOrEqual(0);
+  });
 });

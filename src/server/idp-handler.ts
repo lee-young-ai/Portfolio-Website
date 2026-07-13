@@ -77,7 +77,7 @@ export async function handleIdpRequest(
   if (usageResult !== 'ok') {
     waitUntil(
       logIdpUsage(env.DB, {
-        ip, docSource: body.docSource, avgConfidence: null, validationPassed: false, rateLimited: true, guardrailBlocked: false,
+        ip, docSource: body.docSource, avgConfidence: null, validationPassed: false, rateLimited: true, guardrailBlocked: false, latencyMs: Date.now() - now,
       }).catch((e) => console.error('idp-extract: usage log write failed', errorMessage(e)))
     );
     if (usageResult === 'lifetime-limited') {
@@ -95,7 +95,7 @@ export async function handleIdpRequest(
       waitUntil(
         logIdpUsage(env.DB, {
           ip, docSource: body.docSource, avgConfidence: validated.avgConfidenceScore,
-          validationPassed: validated.allPassed, rateLimited: false, guardrailBlocked: false,
+          validationPassed: validated.allPassed, rateLimited: false, guardrailBlocked: false, latencyMs: Date.now() - now,
         }).catch((e) => console.error('idp-extract: usage log write failed', errorMessage(e)))
       );
       return sseResponse(createIdpRevealStream(validated));
@@ -103,7 +103,7 @@ export async function handleIdpRequest(
       console.error('idp-extract: model output failed to parse/validate', errorMessage(e));
       waitUntil(
         logIdpUsage(env.DB, {
-          ip, docSource: body.docSource, avgConfidence: null, validationPassed: false, rateLimited: false, guardrailBlocked: false,
+          ip, docSource: body.docSource, avgConfidence: null, validationPassed: false, rateLimited: false, guardrailBlocked: false, latencyMs: Date.now() - now,
         }).catch((e2) => console.error('idp-extract: usage log write failed', errorMessage(e2)))
       );
       return sseResponse(createIdpErrorStream(UNREADABLE_MESSAGE));
