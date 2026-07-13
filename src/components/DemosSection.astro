@@ -41,6 +41,25 @@ import { Icon } from 'astro-icon/components';
         </div>
         <span class="run mono">▶ open demo →</span>
       </a>
+      <a class="card feature reveal" href="/demos/agent-observability">
+        <span class="badge">● Demo 03 — Observability</span>
+        <h3>Real-time agent telemetry</h3>
+        <p class="muted">Live latency, guardrail, and reliability stats from the two demos above.</p>
+        <div class="term">
+          <div class="bar"><i style="background:var(--teal)"></i><i style="background:var(--indigo)"></i><i style="background:var(--violet)"></i><span class="mono t">observability · live</span></div>
+          <div class="body">
+            <div class="idp-body">
+              <div class="doc-icon" aria-hidden="true"><Icon name="lucide:activity" width={20} height={20} /></div>
+              <div class="fields">
+                <div class="field"><span class="fl">Requests</span><span class="fv" id="demos-preview-requests">–</span><i class="dot high"></i></div>
+                <div class="field"><span class="fl">Latency</span><span class="fv" id="demos-preview-latency">–</span><i class="dot high"></i></div>
+                <div class="field"><span class="fl">Blocked</span><span class="fv" id="demos-preview-blocked">–</span><i class="dot med"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="run mono">▶ view dashboard →</span>
+      </a>
     </div>
   </div>
 </section>
@@ -49,8 +68,9 @@ import { Icon } from 'astro-icon/components';
   .head{margin-bottom:42px}
   .head h2{font-size:clamp(1.9rem,4vw,2.7rem);font-weight:600;margin:12px 0 10px}
   .head p{color:var(--muted);max-width:58ch}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  @media(max-width:1080px){.grid{grid-template-columns:1fr 1fr}}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
   .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:0 8px 24px rgba(60,45,30,.05);display:block;transition:transform .25s,border-color .25s}
   .card:hover{transform:translateY(-4px);border-color:color-mix(in srgb, var(--coral) 50%, transparent)}
   .feature{display:flex;flex-direction:column}
