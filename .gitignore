@@ -27,6 +27,14 @@ playwright/.cache/
 # Brainstorm / visual companion scratch
 .superpowers/
 
+# Private prep material — not for the public repo (interview rehearsal notes,
+# raw resume drafts with personal contact info; the canonical public resume
+# is public/resume.pdf, tracked separately)
+docs/interview-prep/
+docs/resume/*.docx
+docs/resume/*.pdf
+docs/resume/portfolio-website-resume-entry.md
+
 # OS / editor
 .DS_Store
 Thumbs.db

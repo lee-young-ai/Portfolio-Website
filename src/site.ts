@@ -4,7 +4,7 @@ export const SITE = {
   email: 'lee_young@live.com',
   location: 'Batu Pahat, Johor',
   linkedin: 'https://www.linkedin.com/in/lee-young-229116224',
-  github: 'https://github.com/leeyoung0428-bunnies',
+  github: 'https://github.com/lee-young-ai',
   resumeUrl: '/resume.pdf',
   tagline: 'Agentic AI, Intelligent Document Processing, and RPA that turn unstructured files into finished, ERP-synced work.',
   skills: [
