@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lee-young-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-05",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [{ "name": "MCP_OBJECT", "class_name": "TelemetryMcp" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TelemetryMcp"] }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "lee-young-rag-db", "database_id": "deb3f3d4-f8ab-4522-8e8b-c4b4e164fd36" }
+  ]
+}

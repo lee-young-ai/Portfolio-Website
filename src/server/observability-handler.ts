@@ -4,6 +4,27 @@ export interface ObservabilityEnv {
   DB: D1Binding;
 }
 
+export interface ObservabilityStats {
+  chat: {
+    totalRequests: number;
+    totalRequests7d: number;
+    avgLatencyMs: number | null;
+    guardrailBlockRate: number;
+    rateLimitedRate: number;
+    toolUsage: { tool: string; count: number }[];
+  };
+  idp: {
+    totalRequests: number;
+    totalRequests7d: number;
+    avgLatencyMs: number | null;
+    avgConfidence: number | null;
+    validationPassRate: number | null;
+    guardrailBlockRate: number;
+    rateLimitedRate: number;
+  };
+  dailySeries: { date: string; chatCount: number; idpCount: number }[];
+}
+
 interface ToolUsageRow {
   used_tool: string;
   c: number;
@@ -38,9 +59,7 @@ function last14Dates(): string[] {
   return dates;
 }
 
-export async function handleObservabilityRequest(env: ObservabilityEnv): Promise<Response> {
-  const db = env.DB;
-
+export async function getObservabilityStats(db: D1Binding): Promise<ObservabilityStats> {
   const chatTotal = await countAll(db, 'SELECT COUNT(*) as c FROM usage_log');
   const chatTotal7d = await countAll(db, "SELECT COUNT(*) as c FROM usage_log WHERE created_at >= datetime('now', '-7 days')");
   const chatBlocked = await countAll(db, 'SELECT COUNT(*) as c FROM usage_log WHERE guardrail_blocked = 1');
@@ -84,7 +103,7 @@ export async function handleObservabilityRequest(env: ObservabilityEnv): Promise
     idpCount: idpByDay.get(date) ?? 0,
   }));
 
-  const body = {
+  return {
     chat: {
       totalRequests: chatTotal,
       totalRequests7d: chatTotal7d,
@@ -104,7 +123,10 @@ export async function handleObservabilityRequest(env: ObservabilityEnv): Promise
     },
     dailySeries,
   };
+}
 
+export async function handleObservabilityRequest(env: ObservabilityEnv): Promise<Response> {
+  const body = await getObservabilityStats(env.DB);
   return new Response(JSON.stringify(body), {
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' },
   });
