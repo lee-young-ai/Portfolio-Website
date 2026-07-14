@@ -1,6 +1,7 @@
 ---
 ---
 <div id="obs-dashboard" class="obs-dashboard">
+  <p class="obs-mcp-note">This same data is also available as a real <a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer">MCP</a> server — <code>https://lee-young-mcp.l-young0428-ly.workers.dev/mcp</code> — try it in Claude Desktop or any MCP client.</p>
   <p class="obs-loading" id="obs-loading" aria-live="polite">Loading live telemetry…</p>
   <div class="obs-content" id="obs-content" hidden>
     <div class="obs-stats">
@@ -36,6 +37,9 @@
 <style>
   .obs-dashboard{margin:24px 0}
   .obs-loading{color:var(--muted);font-size:14px}
+  .obs-mcp-note{color:var(--muted);font-size:13px;margin-bottom:14px;padding:10px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:10px}
+  .obs-mcp-note a{color:var(--indigo);text-decoration:underline}
+  .obs-mcp-note code{font-family:var(--font-mono);font-size:12px;background:color-mix(in srgb, var(--ink) 6%, transparent);padding:2px 5px;border-radius:4px}
   .obs-error{color:var(--coral-text);font-size:14px}
   .obs-error[hidden],.obs-content[hidden]{display:none}
   .obs-stats{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:28px}
