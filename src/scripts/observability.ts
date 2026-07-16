@@ -70,6 +70,60 @@ export function buildTrendChart(dailySeries: DailyPoint[]): TrendChartData {
   return { chatLine, chatArea, idpLine, idpArea, maxCount, points };
 }
 
+export interface TrendLabel {
+  xPercent: number;
+  text: string;
+}
+
+export interface TrendPeakLabel extends TrendLabel {
+  yPercent: number;
+}
+
+export interface TrendAxisData {
+  dateLabels: TrendLabel[];
+  maxValueLabel: string;
+  chatPeak: TrendPeakLabel | null;
+  idpPeak: TrendPeakLabel | null;
+}
+
+const X_AXIS_LABEL_COUNT = 4;
+
+export function buildTrendAxisLabels(chart: TrendChartData): TrendAxisData {
+  const points = chart.points;
+  const n = points.length;
+
+  const indices = new Set<number>();
+  for (let i = 0; i < Math.min(X_AXIS_LABEL_COUNT, n); i++) {
+    indices.add(n > 1 ? Math.round((i * (n - 1)) / (X_AXIS_LABEL_COUNT - 1)) : 0);
+  }
+
+  const dateLabels: TrendLabel[] = [...indices].sort((a, b) => a - b).map((i) => {
+    const p = points[i];
+    const [, month, day] = p.date.split('-').map(Number);
+    return { xPercent: (p.x / CHART_WIDTH) * 100, text: `${month}/${day}` };
+  });
+
+  const findPeak = (countKey: 'chatCount' | 'idpCount', yKey: 'chatY' | 'idpY'): TrendPeakLabel | null => {
+    let best: TrendPoint | null = null;
+    for (const p of points) {
+      if (p[countKey] > 0 && (best === null || p[countKey] > best[countKey])) best = p;
+    }
+    if (!best) return null;
+    return {
+      xPercent: (best.x / CHART_WIDTH) * 100,
+      yPercent: (best[yKey] / CHART_HEIGHT) * 100,
+      text: String(best[countKey]),
+    };
+  };
+
+  return {
+    dateLabels,
+    maxValueLabel: String(chart.maxCount),
+    chatPeak: findPeak('chatCount', 'chatY'),
+    idpPeak: findPeak('idpCount', 'idpY'),
+  };
+}
+
 export type Status = 'good' | 'warn' | 'bad';
 
 export function statusForBlockRate(rate: number): Status {
@@ -160,8 +214,55 @@ function renderTrendChart(dailySeries: DailyPoint[]): void {
     addPoint(p.x, p.idpY, 'obs-point-idp', `${p.date}: ${p.idpCount} IDP extraction${p.idpCount === 1 ? '' : 's'}`);
   }
 
+  const axis = buildTrendAxisLabels(chart);
+
+  const overlay = document.createElement('div');
+  overlay.className = 'obs-trend-overlay';
+
+  const yAxis = document.createElement('div');
+  yAxis.className = 'obs-axis-y';
+  const yMax = document.createElement('span');
+  yMax.textContent = axis.maxValueLabel;
+  const yZero = document.createElement('span');
+  yZero.textContent = '0';
+  yAxis.append(yMax, yZero);
+  overlay.appendChild(yAxis);
+
+  const addPeakLabel = (peak: TrendPeakLabel | null, cls: string): void => {
+    if (!peak) return;
+    const el_ = document.createElement('span');
+    el_.className = `obs-peak-label ${cls}`;
+    el_.style.left = `${peak.xPercent}%`;
+    el_.style.top = `${peak.yPercent}%`;
+    el_.textContent = peak.text;
+    overlay.appendChild(el_);
+  };
+  addPeakLabel(axis.chatPeak, 'obs-peak-label-chat');
+  addPeakLabel(axis.idpPeak, 'obs-peak-label-idp');
+
   container.innerHTML = '';
   container.appendChild(svg);
+  container.appendChild(overlay);
+
+  const xAxis = el('obs-axis-x');
+  if (xAxis) {
+    xAxis.innerHTML = '';
+    for (const [i, label] of axis.dateLabels.entries()) {
+      const span = document.createElement('span');
+      span.className = 'obs-axis-x-label';
+      span.textContent = label.text;
+      if (i === 0) {
+        span.style.left = '0';
+        span.classList.add('obs-axis-x-label-start');
+      } else if (i === axis.dateLabels.length - 1) {
+        span.style.right = '0';
+        span.classList.add('obs-axis-x-label-end');
+      } else {
+        span.style.left = `${label.xPercent}%`;
+      }
+      xAxis.appendChild(span);
+    }
+  }
 }
 
 let hasLoadedOnce = false;

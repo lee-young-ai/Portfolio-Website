@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTrendChart, CHART_WIDTH, CHART_HEIGHT, CHART_PAD_TOP, statusForBlockRate, statusForLatency, formatAgoLabel } from './observability';
+import { buildTrendChart, buildTrendAxisLabels, CHART_WIDTH, CHART_HEIGHT, CHART_PAD_TOP, statusForBlockRate, statusForLatency, formatAgoLabel } from './observability';
 
 describe('buildTrendChart', () => {
   it('scales both series against the max of either series (not their sum)', () => {
@@ -32,6 +32,50 @@ describe('buildTrendChart', () => {
   it('builds closed-polygon area strings ending at the two bottom corners', () => {
     const result = buildTrendChart([{ date: '2026-07-01', chatCount: 1, idpCount: 1 }]);
     expect(result.chatArea.endsWith(`${CHART_WIDTH},${CHART_HEIGHT} 0,${CHART_HEIGHT}`)).toBe(true);
+  });
+});
+
+describe('buildTrendAxisLabels', () => {
+  const dailySeries = Array.from({ length: 14 }, (_, i) => ({
+    date: `2026-07-${String(i + 1).padStart(2, '0')}`,
+    chatCount: i, // strictly increasing -> unambiguous peak on the last day
+    idpCount: i === 2 ? 7 : 0, // single spike on the third day
+  }));
+  const chart = buildTrendChart(dailySeries);
+  const axis = buildTrendAxisLabels(chart);
+
+  it('picks 4 evenly spaced date labels including the first and last day', () => {
+    expect(axis.dateLabels.map((l) => l.text)).toEqual(['7/1', '7/5', '7/10', '7/14']);
+    expect(axis.dateLabels[0].xPercent).toBe(0);
+    expect(axis.dateLabels[axis.dateLabels.length - 1].xPercent).toBe(100);
+  });
+
+  it('reports the chart max as the y-axis top label', () => {
+    expect(axis.maxValueLabel).toBe('13');
+  });
+
+  it('labels the highest point of each series independently, not the combined total', () => {
+    expect(axis.chatPeak?.text).toBe('13');
+    expect(axis.chatPeak?.xPercent).toBeCloseTo(100, 5);
+    expect(axis.idpPeak?.text).toBe('7');
+    expect(axis.idpPeak?.xPercent).toBeCloseTo((2 / 13) * 100, 5);
+  });
+
+  it('omits a series peak label entirely when that series is all zero', () => {
+    const flatIdp = buildTrendChart([
+      { date: '2026-07-01', chatCount: 5, idpCount: 0 },
+      { date: '2026-07-02', chatCount: 3, idpCount: 0 },
+    ]);
+    const flatAxis = buildTrendAxisLabels(flatIdp);
+    expect(flatAxis.chatPeak?.text).toBe('5');
+    expect(flatAxis.idpPeak).toBeNull();
+  });
+
+  it('deduplicates label indices for very short series instead of repeating the same day', () => {
+    const short = buildTrendChart([{ date: '2026-07-01', chatCount: 1, idpCount: 1 }]);
+    const shortAxis = buildTrendAxisLabels(short);
+    expect(shortAxis.dateLabels).toHaveLength(1);
+    expect(shortAxis.dateLabels[0].text).toBe('7/1');
   });
 });
 

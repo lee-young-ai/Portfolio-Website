@@ -27,6 +27,7 @@
     <div class="obs-panel obs-section">
       <h2>Request trend <span class="obs-l">— last 14 days</span></h2>
       <div class="obs-trend" id="obs-trend"></div>
+      <div class="obs-axis-x" id="obs-axis-x"></div>
       <p class="obs-empty" id="obs-trend-empty" hidden>Not enough data yet — check back after a few more visitors try the demos.</p>
       <div class="obs-legend">
         <span class="obs-legend-item"><i class="obs-legend-dot obs-legend-chat"></i>Finance AI Agent</span>
@@ -86,7 +87,7 @@
   .obs-status.status-bad{background:var(--danger)}
   .obs-status.status-none{display:none}
 
-  .obs-trend{height:140px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:10px}
+  .obs-trend{position:relative;height:140px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:10px}
   /* :global() is required on every SVG-related rule below — the chart is
      built via document.createElementNS() in observability.ts, so it never
      receives Astro's build-time data-astro-cid-* scoping attribute. Same
@@ -100,6 +101,24 @@
   :global(.obs-point-chat){fill:var(--indigo);opacity:0}
   :global(.obs-point-idp){fill:var(--coral);opacity:0}
   :global(.obs-point-chat:hover),:global(.obs-point-idp:hover){opacity:1}
+
+  /* Label overlay sits on top of the SVG in plain HTML/CSS rather than as SVG
+     text — the SVG uses preserveAspectRatio="none" so it can stretch
+     non-uniformly to fill the container, which would visually distort any
+     text drawn inside the SVG's own coordinate space. Percentage-positioned
+     HTML avoids that entirely. :global() applies for the same reason as the
+     SVG rules above — these elements are also built in observability.ts. */
+  :global(.obs-trend-overlay){position:absolute;inset:10px;pointer-events:none}
+  :global(.obs-axis-y){position:absolute;left:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--font-mono);font-size:9px;color:var(--muted)}
+  :global(.obs-axis-y span){background:color-mix(in srgb, var(--bg2) 75%, transparent);padding-right:3px}
+  :global(.obs-peak-label){position:absolute;transform:translate(-50%,-135%);font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--card);padding:1px 5px;border-radius:5px;white-space:nowrap}
+  :global(.obs-peak-label-chat){background:var(--indigo)}
+  :global(.obs-peak-label-idp){background:var(--coral)}
+
+  .obs-axis-x{position:relative;height:14px;margin:4px 10px 0}
+  :global(.obs-axis-x-label){position:absolute;top:0;transform:translateX(-50%);font-family:var(--font-mono);font-size:9px;color:var(--muted);white-space:nowrap}
+  :global(.obs-axis-x-label-start){transform:none}
+  :global(.obs-axis-x-label-end){transform:none}
 
   .obs-legend{display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--muted)}
   .obs-legend-item{display:inline-flex;align-items:center;gap:6px}
