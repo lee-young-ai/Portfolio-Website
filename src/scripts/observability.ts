@@ -1,3 +1,9 @@
+export interface DailyPoint {
+  date: string;
+  chatCount: number;
+  idpCount: number;
+}
+
 interface ObservabilityResponse {
   chat: {
     totalRequests: number;
@@ -16,7 +22,52 @@ interface ObservabilityResponse {
     guardrailBlockRate: number;
     rateLimitedRate: number;
   };
-  dailySeries: { date: string; chatCount: number; idpCount: number }[];
+  dailySeries: DailyPoint[];
+}
+
+export interface TrendPoint {
+  x: number;
+  date: string;
+  chatCount: number;
+  chatY: number;
+  idpCount: number;
+  idpY: number;
+}
+
+export interface TrendChartData {
+  chatLine: string;
+  chatArea: string;
+  idpLine: string;
+  idpArea: string;
+  maxCount: number;
+  points: TrendPoint[];
+}
+
+export const CHART_WIDTH = 280;
+export const CHART_HEIGHT = 100;
+export const CHART_PAD_TOP = 10;
+
+export function buildTrendChart(dailySeries: DailyPoint[]): TrendChartData {
+  const maxCount = Math.max(1, ...dailySeries.map((d) => Math.max(d.chatCount, d.idpCount)));
+  const usableHeight = CHART_HEIGHT - CHART_PAD_TOP;
+  const stepX = dailySeries.length > 1 ? CHART_WIDTH / (dailySeries.length - 1) : 0;
+  const toY = (count: number): number => Number((CHART_PAD_TOP + (1 - count / maxCount) * usableHeight).toFixed(1));
+
+  const points: TrendPoint[] = dailySeries.map((d, i) => ({
+    x: i * stepX,
+    date: d.date,
+    chatCount: d.chatCount,
+    chatY: toY(d.chatCount),
+    idpCount: d.idpCount,
+    idpY: toY(d.idpCount),
+  }));
+
+  const chatLine = points.map((p) => `${p.x},${p.chatY}`).join(' ');
+  const idpLine = points.map((p) => `${p.x},${p.idpY}`).join(' ');
+  const chatArea = `${chatLine} ${CHART_WIDTH},${CHART_HEIGHT} 0,${CHART_HEIGHT}`;
+  const idpArea = `${idpLine} ${CHART_WIDTH},${CHART_HEIGHT} 0,${CHART_HEIGHT}`;
+
+  return { chatLine, chatArea, idpLine, idpArea, maxCount, points };
 }
 
 function el(id: string): HTMLElement | null {
