@@ -70,6 +70,21 @@ export function buildTrendChart(dailySeries: DailyPoint[]): TrendChartData {
   return { chatLine, chatArea, idpLine, idpArea, maxCount, points };
 }
 
+export type Status = 'good' | 'warn' | 'bad';
+
+export function statusForBlockRate(rate: number): Status {
+  if (rate > 0.05) return 'bad';
+  if (rate >= 0.02) return 'warn';
+  return 'good';
+}
+
+export function statusForLatency(ms: number | null): Status | 'none' {
+  if (ms === null) return 'none';
+  if (ms > 1500) return 'bad';
+  if (ms >= 500) return 'warn';
+  return 'good';
+}
+
 function el(id: string): HTMLElement | null {
   return document.getElementById(id);
 }

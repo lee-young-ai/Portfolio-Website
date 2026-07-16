@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTrendChart, CHART_WIDTH, CHART_HEIGHT, CHART_PAD_TOP } from './observability';
+import { buildTrendChart, CHART_WIDTH, CHART_HEIGHT, CHART_PAD_TOP, statusForBlockRate, statusForLatency } from './observability';
 
 describe('buildTrendChart', () => {
   it('scales both series against the max of either series (not their sum)', () => {
@@ -32,5 +32,34 @@ describe('buildTrendChart', () => {
   it('builds closed-polygon area strings ending at the two bottom corners', () => {
     const result = buildTrendChart([{ date: '2026-07-01', chatCount: 1, idpCount: 1 }]);
     expect(result.chatArea.endsWith(`${CHART_WIDTH},${CHART_HEIGHT} 0,${CHART_HEIGHT}`)).toBe(true);
+  });
+});
+
+describe('statusForBlockRate', () => {
+  it('is good under 2%', () => {
+    expect(statusForBlockRate(0.01)).toBe('good');
+  });
+  it('is warn between 2% and 5%', () => {
+    expect(statusForBlockRate(0.02)).toBe('warn');
+    expect(statusForBlockRate(0.05)).toBe('warn');
+  });
+  it('is bad above 5%', () => {
+    expect(statusForBlockRate(0.051)).toBe('bad');
+  });
+});
+
+describe('statusForLatency', () => {
+  it('is none when latency is null (no data yet)', () => {
+    expect(statusForLatency(null)).toBe('none');
+  });
+  it('is good under 500ms', () => {
+    expect(statusForLatency(499)).toBe('good');
+  });
+  it('is warn between 500ms and 1500ms', () => {
+    expect(statusForLatency(500)).toBe('warn');
+    expect(statusForLatency(1500)).toBe('warn');
+  });
+  it('is bad above 1500ms', () => {
+    expect(statusForLatency(1501)).toBe('bad');
   });
 });
