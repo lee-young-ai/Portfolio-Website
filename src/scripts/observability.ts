@@ -138,10 +138,10 @@ function renderTrendChart(dailySeries: DailyPoint[]): void {
     return node;
   };
 
-  svg.appendChild(shape('polygon', chart.chatArea, 'obs-area obs-area-chat'));
-  svg.appendChild(shape('polygon', chart.idpArea, 'obs-area obs-area-idp'));
-  svg.appendChild(shape('polyline', chart.chatLine, 'obs-line obs-line-chat'));
-  svg.appendChild(shape('polyline', chart.idpLine, 'obs-line obs-line-idp'));
+  svg.appendChild(shape('polygon', chart.chatArea, 'obs-area-chat'));
+  svg.appendChild(shape('polygon', chart.idpArea, 'obs-area-idp'));
+  svg.appendChild(shape('polyline', chart.chatLine, 'obs-line-chat'));
+  svg.appendChild(shape('polyline', chart.idpLine, 'obs-line-idp'));
 
   const addPoint = (x: number, y: number, cls: string, label: string): void => {
     const circle = document.createElementNS(svgNS, 'circle');
@@ -266,7 +266,7 @@ let agoTimer: ReturnType<typeof setInterval> | null = null;
 let lastUpdated = 0;
 
 function updateAgoLabel(): void {
-  const node = el('obs-updated');
+  const node = el('obs-updated-text');
   if (!node) return;
   const label = formatAgoLabel(lastUpdated, Date.now());
   if (label) node.textContent = label;
