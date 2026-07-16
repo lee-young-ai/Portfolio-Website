@@ -205,6 +205,8 @@ function renderDashboard(data: ObservabilityResponse): void {
   }
 
   renderTrendChart(data.dailySeries);
+  lastUpdated = Date.now();
+  updateAgoLabel();
 }
 
 function renderHomePreview(data: ObservabilityResponse): void {
@@ -252,10 +254,65 @@ function bindRetry(): void {
   });
 }
 
+export function formatAgoLabel(lastUpdatedMs: number, nowMs: number): string {
+  if (lastUpdatedMs === 0) return '';
+  const secs = Math.max(0, Math.round((nowMs - lastUpdatedMs) / 1000));
+  return secs < 2 ? 'updated just now' : `updated ${secs}s ago`;
+}
+
+const REFRESH_INTERVAL_MS = 60_000;
+let refreshTimer: ReturnType<typeof setInterval> | null = null;
+let agoTimer: ReturnType<typeof setInterval> | null = null;
+let lastUpdated = 0;
+
+function updateAgoLabel(): void {
+  const node = el('obs-updated');
+  if (!node) return;
+  const label = formatAgoLabel(lastUpdated, Date.now());
+  if (label) node.textContent = label;
+}
+
+function startAutoRefresh(): void {
+  if (refreshTimer === null) {
+    refreshTimer = setInterval(() => {
+      void loadObservability();
+    }, REFRESH_INTERVAL_MS);
+  }
+  if (agoTimer === null) {
+    agoTimer = setInterval(updateAgoLabel, 1000);
+  }
+}
+
+function stopAutoRefresh(): void {
+  if (refreshTimer !== null) {
+    clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+  if (agoTimer !== null) {
+    clearInterval(agoTimer);
+    agoTimer = null;
+  }
+}
+
+function initVisibilityHandling(): void {
+  if (typeof document.visibilityState === 'undefined' || document.visibilityState === 'visible') {
+    startAutoRefresh();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      void loadObservability();
+      startAutoRefresh();
+    } else {
+      stopAutoRefresh();
+    }
+  });
+}
+
 // Module-level init — runs only in the browser (guards against `document`
 // being undefined when this module is imported for its pure functions in
 // the Node-environment unit tests; same pattern as enhance.ts/agent-chat.ts).
 if (typeof document !== 'undefined') {
   bindRetry();
   loadObservability();
+  initVisibilityHandling();
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTrendChart, CHART_WIDTH, CHART_HEIGHT, CHART_PAD_TOP, statusForBlockRate, statusForLatency } from './observability';
+import { buildTrendChart, CHART_WIDTH, CHART_HEIGHT, CHART_PAD_TOP, statusForBlockRate, statusForLatency, formatAgoLabel } from './observability';
 
 describe('buildTrendChart', () => {
   it('scales both series against the max of either series (not their sum)', () => {
@@ -61,5 +61,19 @@ describe('statusForLatency', () => {
   });
   it('is bad above 1500ms', () => {
     expect(statusForLatency(1501)).toBe('bad');
+  });
+});
+
+describe('formatAgoLabel', () => {
+  it('returns an empty string before the first successful load', () => {
+    expect(formatAgoLabel(0, Date.now())).toBe('');
+  });
+  it('says "updated just now" within the first 2 seconds', () => {
+    const now = 1_000_000;
+    expect(formatAgoLabel(now - 1000, now)).toBe('updated just now');
+  });
+  it('shows an exact second count after that', () => {
+    const now = 1_000_000;
+    expect(formatAgoLabel(now - 45_000, now)).toBe('updated 45s ago');
   });
 });
