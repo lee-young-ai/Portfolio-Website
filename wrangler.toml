@@ -15,11 +15,13 @@ remote = true
 binding = "DB"
 database_name = "lee-young-rag-db"
 database_id = "deb3f3d4-f8ab-4522-8e8b-c4b4e164fd36"
+remote = true
 
 [[kv_namespaces]]
 binding = "RATE_LIMIT_KV"
 id = "a0043c007f51462a8871e095571d5c79"
 preview_id = "54fa1ba4a6384db898b545c0015d22c8"
+remote = true
 
 [vars]
 AI_GATEWAY_ID = "lee-young-gateway"
