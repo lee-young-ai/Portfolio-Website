@@ -1,0 +1,69 @@
+<!--
+  Approved mockup reference for the Demo 3 (Agent Observability Dashboard)
+  trend chart redesign — teal + violet line colors, dots on every data
+  point, dashed drop-lines from each series' peak, pill-style x-axis date
+  labels with the peak day highlighted, and a 5-tick y-axis (0/5/10/14/19)
+  with matching gridlines.
+
+  Approved by the user on 2026-07-17 as the reference for implementing the
+  next iteration of ObservabilityDashboard.astro / observability.ts's
+  buildTrendChart/buildTrendAxisLabels. Static HTML/CSS mockup only — not
+  wired to real data, not part of the build.
+-->
+<style>
+  body{background:#faf3e8}
+  .m{font-family:'JetBrains Mono',ui-monospace,monospace}
+  .card{padding:22px;background:#fffdf9;border-radius:16px;box-shadow:0 16px 40px rgba(91,75,232,.10);max-width:720px}
+  .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px}
+  .head b{font:700 24px 'Space Grotesk',sans-serif;color:#231d18}
+  .head span{font-size:11px;color:#6b6156}
+  .plot{position:relative;height:200px;padding-left:22px}
+  .axis-y{position:absolute;left:0;top:0;bottom:0;width:22px;display:flex;flex-direction:column;justify-content:space-between;font-size:10px;color:#a89e8f;font-family:'JetBrains Mono',monospace;text-align:right}
+  .axis-x{position:relative;height:20px;margin-top:8px;margin-left:22px}
+  .axis-x span{position:absolute;top:0;font-size:10px;color:#6b6156;font-family:'JetBrains Mono',monospace;padding:3px 8px;border-radius:100px}
+  .axis-x span.peak-day{background:#0d9488;color:#fff;font-weight:700}
+  .legend{display:flex;gap:16px;margin-top:14px;font-size:11px;color:#6b6156;justify-content:center}
+  .legend i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+</style>
+
+<h2>Teal + Violet — full y-axis scale (APPROVED)</h2>
+<p class="subtitle">Y-axis shows 5 evenly-spaced values (0, 5, 10, 14, 19) with a matching gridline at each. 14 real evenly-spaced data points, a dot on every point, dashed drop-lines from each series' peak, and pill-style x-axis date labels with the peak day highlighted.</p>
+
+<div class="card">
+  <div class="head"><div><b class="m">30</b> <span>total requests</span></div><span>14 days</span></div>
+  <div class="plot">
+    <div class="axis-y"><span>19</span><span>14</span><span>10</span><span>5</span><span>0</span></div>
+    <svg style="width:calc(100% - 22px);height:100%;margin-left:22px" viewBox="0 0 560 200" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="gTeal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0d9488" stop-opacity=".3"/><stop offset="100%" stop-color="#0d9488" stop-opacity="0"/></linearGradient>
+        <linearGradient id="gViolet" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6" stop-opacity=".3"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient>
+      </defs>
+      <!-- gridlines matching each y-axis tick: 19,14,10,5,0 at y=8,53.5,99,144.5,190 -->
+      <line x1="0" y1="8" x2="560" y2="8" stroke="#3c2d1e" stroke-opacity=".05"/>
+      <line x1="0" y1="53.5" x2="560" y2="53.5" stroke="#3c2d1e" stroke-opacity=".05"/>
+      <line x1="0" y1="99" x2="560" y2="99" stroke="#3c2d1e" stroke-opacity=".05"/>
+      <line x1="0" y1="144.5" x2="560" y2="144.5" stroke="#3c2d1e" stroke-opacity=".05"/>
+      <line x1="0" y1="190" x2="560" y2="190" stroke="#3c2d1e" stroke-opacity=".08"/>
+
+      <polygon points="0,190 43.1,190 86.2,180.4 129.2,190 172.3,170.9 215.4,180.4 258.5,161.3 301.5,142.1 344.6,113.4 387.7,8 430.8,132.6 473.8,170.9 516.9,180.4 560,190 560,200 0,200" fill="url(#gTeal)"/>
+      <polyline points="0,190 43.1,190 86.2,180.4 129.2,190 172.3,170.9 215.4,180.4 258.5,161.3 301.5,142.1 344.6,113.4 387.7,8 430.8,132.6 473.8,170.9 516.9,180.4 560,190" fill="none" stroke="#0d9488" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+      <polygon points="0,190 43.1,180.4 86.2,170.9 129.2,161.3 172.3,142.1 215.4,161.3 258.5,180.4 301.5,190 344.6,180.4 387.7,170.9 430.8,180.4 473.8,190 516.9,190 560,190 560,200 0,200" fill="url(#gViolet)"/>
+      <polyline points="0,190 43.1,180.4 86.2,170.9 129.2,161.3 172.3,142.1 215.4,161.3 258.5,180.4 301.5,190 344.6,180.4 387.7,170.9 430.8,180.4 473.8,190 516.9,190 560,190" fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+      <line x1="387.7" y1="8" x2="387.7" y2="200" stroke="#0d9488" stroke-width="1" stroke-dasharray="3,3" opacity=".4"/>
+      <line x1="172.3" y1="142.1" x2="172.3" y2="200" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="3,3" opacity=".4"/>
+
+      <circle cx="0" cy="190" r="3.5" fill="#0d9488"/><circle cx="43.1" cy="190" r="3.5" fill="#0d9488"/><circle cx="86.2" cy="180.4" r="3.5" fill="#0d9488"/><circle cx="129.2" cy="190" r="3.5" fill="#0d9488"/><circle cx="172.3" cy="170.9" r="3.5" fill="#0d9488"/><circle cx="215.4" cy="180.4" r="3.5" fill="#0d9488"/><circle cx="258.5" cy="161.3" r="3.5" fill="#0d9488"/><circle cx="301.5" cy="142.1" r="3.5" fill="#0d9488"/><circle cx="344.6" cy="113.4" r="3.5" fill="#0d9488"/><circle cx="387.7" cy="8" r="5" fill="#0d9488"/><circle cx="430.8" cy="132.6" r="3.5" fill="#0d9488"/><circle cx="473.8" cy="170.9" r="3.5" fill="#0d9488"/><circle cx="516.9" cy="180.4" r="3.5" fill="#0d9488"/><circle cx="560" cy="190" r="3.5" fill="#0d9488"/>
+
+      <circle cx="0" cy="190" r="3.5" fill="#8b5cf6"/><circle cx="43.1" cy="180.4" r="3.5" fill="#8b5cf6"/><circle cx="86.2" cy="170.9" r="3.5" fill="#8b5cf6"/><circle cx="129.2" cy="161.3" r="3.5" fill="#8b5cf6"/><circle cx="172.3" cy="142.1" r="5" fill="#8b5cf6"/><circle cx="215.4" cy="161.3" r="3.5" fill="#8b5cf6"/><circle cx="258.5" cy="180.4" r="3.5" fill="#8b5cf6"/><circle cx="301.5" cy="190" r="3.5" fill="#8b5cf6"/><circle cx="344.6" cy="180.4" r="3.5" fill="#8b5cf6"/><circle cx="387.7" cy="170.9" r="3.5" fill="#8b5cf6"/><circle cx="430.8" cy="180.4" r="3.5" fill="#8b5cf6"/><circle cx="473.8" cy="190" r="3.5" fill="#8b5cf6"/><circle cx="516.9" cy="190" r="3.5" fill="#8b5cf6"/><circle cx="560" cy="190" r="3.5" fill="#8b5cf6"/>
+    </svg>
+  </div>
+  <div class="axis-x">
+    <span style="left:0">7/3</span>
+    <span style="left:30.8%;transform:translateX(-50%)">7/7</span>
+    <span style="left:69.2%;transform:translateX(-50%)" class="peak-day">7/12</span>
+    <span style="right:0">7/16</span>
+  </div>
+  <div class="legend"><span><i style="background:#8b5cf6"></i>Finance AI Agent</span><span><i style="background:#0d9488"></i>IDP extraction</span></div>
+</div>
