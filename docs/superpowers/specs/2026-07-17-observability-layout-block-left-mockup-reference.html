@@ -1,0 +1,95 @@
+<!--
+  Approved mockup reference for the Demo 3 (Agent Observability Dashboard)
+  layout rearrangement — "Tool usage — Finance AI Agent" and "Document
+  extraction — IDP" panels move from a 2-column row below the trend chart
+  into a narrower single-column left sidebar beside the chart. KPI row
+  stays unchanged above both. Chart styling matches the already-implemented
+  teal/violet redesign (see 2026-07-17-observability-chart-mockup-reference.html).
+
+  Approved by the user on 2026-07-17 as the reference for the next
+  ObservabilityDashboard.astro layout pass. Static HTML/CSS mockup only —
+  not wired to real data, not part of the build.
+-->
+<style>
+  body{background:#faf3e8}
+  .m{font-family:'JetBrains Mono',ui-monospace,monospace}
+  .panel{background:#fffdf9;border:1px solid rgba(60,45,30,.12);border-radius:16px;box-shadow:0 8px 22px rgba(60,45,30,.07)}
+  .n{font:700 20px 'Space Grotesk',sans-serif;color:#231d18;letter-spacing:-.02em}
+  .l{font-size:11px;color:#6b6156}
+  .chip{background:#fffdf9;border:1px solid rgba(60,45,30,.14);border-radius:100px;padding:5px 10px;font-size:11px;color:#231d18;display:inline-block;margin:0 5px 5px 0}
+  .icon{width:26px;height:26px;border-radius:8px;background:rgba(91,75,232,.1);color:#5b4be8;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .icon svg{width:14px;height:14px}
+
+  .kpi-row{display:flex;gap:14px;margin-bottom:16px}
+  .kpi{flex:1;padding:14px}
+
+  .layout{display:grid;grid-template-columns:260px 1fr;gap:16px}
+  .side{display:flex;flex-direction:column;gap:16px}
+  .side .panel{padding:16px}
+  .side h5{margin:0 0 10px;font:600 13px 'Space Grotesk',sans-serif;color:#231d18}
+  .idp-stat{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(60,45,30,.07)}
+  .idp-stat:first-of-type{border-top:none}
+  .idp-stat .l{margin-left:auto}
+
+  .chart-tile{padding:20px}
+  .chart-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+  .chart-head h4{margin:0;font:700 16px 'Space Grotesk',sans-serif;color:#231d18}
+  .plot{height:280px;position:relative}
+  .axis-y{position:absolute;left:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-between;font-size:9px;color:#a89e8f;font-family:'JetBrains Mono',monospace}
+  .legend{display:flex;gap:14px;margin-top:12px;font-size:11px;color:#6b6156}
+  .legend i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+
+  @media(max-width:760px){.layout{grid-template-columns:1fr}}
+</style>
+
+<h2>Tool usage / IDP panels moved to the left of the chart (APPROVED)</h2>
+<p class="subtitle">KPI row stays on top (unchanged). Below it: a narrower left column with Tool Usage + Document Extraction stacked, and the trend chart takes the wider right column.</p>
+
+<div class="kpi-row">
+  <div class="panel kpi"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div class="n m" style="margin-top:8px">30</div><div class="l">Total requests</div></div>
+  <div class="panel kpi"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg></div><div class="n m" style="margin-top:8px">7</div><div class="l">Requests (7d)</div></div>
+  <div class="panel kpi"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div><div class="n m" style="margin-top:8px;font-size:14px">No data</div><div class="l">Avg. latency</div></div>
+  <div class="panel kpi"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/></svg></div><div class="n m" style="margin-top:8px">0.0%</div><div class="l">Guardrail block</div></div>
+</div>
+
+<div class="layout">
+  <div class="side">
+    <div class="panel">
+      <h5>Tool usage — Finance AI Agent</h5>
+      <span class="chip">get_project: 4</span><span class="chip">list_skills: 2</span>
+    </div>
+    <div class="panel">
+      <h5>Document extraction — IDP</h5>
+      <div class="idp-stat"><span class="n m" style="font-size:16px">19</span><span class="l">Total extractions</span></div>
+      <div class="idp-stat"><span class="n m" style="font-size:16px">96%</span><span class="l">Avg. confidence</span></div>
+      <div class="idp-stat"><span class="n m" style="font-size:16px">100%</span><span class="l">Validation pass rate</span></div>
+    </div>
+  </div>
+
+  <div class="panel chart-tile">
+    <div class="chart-head"><h4>Request trend <span class="l">— last 14 days</span></h4></div>
+    <div class="plot">
+      <svg style="width:calc(100% - 20px);height:100%;margin-left:20px" viewBox="0 0 560 280" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0d9488" stop-opacity=".3"/><stop offset="100%" stop-color="#0d9488" stop-opacity="0"/></linearGradient>
+          <linearGradient id="gV" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6" stop-opacity=".3"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient>
+        </defs>
+        <line x1="0" y1="10" x2="560" y2="10" stroke="#3c2d1e" stroke-opacity=".05"/>
+        <line x1="0" y1="77.5" x2="560" y2="77.5" stroke="#3c2d1e" stroke-opacity=".05"/>
+        <line x1="0" y1="145" x2="560" y2="145" stroke="#3c2d1e" stroke-opacity=".05"/>
+        <line x1="0" y1="212.5" x2="560" y2="212.5" stroke="#3c2d1e" stroke-opacity=".05"/>
+        <line x1="0" y1="280" x2="560" y2="280" stroke="#3c2d1e" stroke-opacity=".08"/>
+        <polygon points="0,265 43,265 86,252 129,265 172,239 215,252 258,225 301,199 344,159 387,10 430,186 473,239 516,252 560,265 560,280 0,280" fill="url(#gT)"/>
+        <polyline points="0,265 43,265 86,252 129,265 172,239 215,252 258,225 301,199 344,159 387,10 430,186 473,239 516,252 560,265" fill="none" stroke="#0d9488" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <polygon points="0,265 43,252 86,239 129,225 172,199 215,225 258,252 301,265 344,252 387,239 430,252 473,265 516,265 560,265 560,280 0,280" fill="url(#gV)"/>
+        <polyline points="0,265 43,252 86,239 129,225 172,199 215,225 258,252 301,265 344,252 387,239 430,252 473,265 516,265 560,265" fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="387" y1="10" x2="387" y2="280" stroke="#0d9488" stroke-width="1" stroke-dasharray="3,3" opacity=".4"/>
+        <line x1="172" y1="199" x2="172" y2="280" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="3,3" opacity=".4"/>
+        <circle cx="387" cy="10" r="5" fill="#0d9488"/>
+        <circle cx="172" cy="199" r="5" fill="#8b5cf6"/>
+      </svg>
+      <div class="axis-y"><span>19</span><span>14</span><span>10</span><span>5</span><span>0</span></div>
+    </div>
+    <div class="legend"><span><i style="background:#8b5cf6"></i>Finance AI Agent</span><span><i style="background:#0d9488"></i>IDP extraction</span></div>
+  </div>
+</div>
