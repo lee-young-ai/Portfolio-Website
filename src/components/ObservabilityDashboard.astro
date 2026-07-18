@@ -1,4 +1,5 @@
 ---
+import { Icon } from 'astro-icon/components';
 ---
 <div id="obs-dashboard" class="obs-dashboard">
   <p class="obs-mcp-note">This same data is also available as a real <a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer">MCP</a> server — <code>https://lee-young-mcp.l-young0428-ly.workers.dev/mcp</code> — try it in Claude Desktop or any MCP client.</p>
@@ -18,10 +19,10 @@
     <div class="obs-live mono" id="obs-updated"><span class="obs-live-dot"></span><span id="obs-updated-text">live</span></div>
 
     <div class="obs-kpi-row">
-      <div class="obs-panel obs-kpi"><span class="obs-n mono" id="obs-stat-total">–</span><span class="obs-l">Total requests</span></div>
-      <div class="obs-panel obs-kpi"><span class="obs-n mono" id="obs-stat-7d">–</span><span class="obs-l">Requests (7d)</span></div>
-      <div class="obs-panel obs-kpi"><span class="obs-status" id="obs-status-latency"></span><span class="obs-n mono" id="obs-stat-latency">–</span><span class="obs-l">Avg. latency</span></div>
-      <div class="obs-panel obs-kpi"><span class="obs-status" id="obs-status-blocked"></span><span class="obs-n mono" id="obs-stat-blocked">–</span><span class="obs-l">Guardrail block rate</span></div>
+      <div class="obs-panel obs-kpi"><div class="obs-kpi-icon"><Icon name="lucide:activity" width={16} height={16} /></div><span class="obs-n mono" id="obs-stat-total">–</span><span class="obs-l">Total requests</span></div>
+      <div class="obs-panel obs-kpi"><div class="obs-kpi-icon"><Icon name="lucide:trending-up" width={16} height={16} /></div><span class="obs-n mono" id="obs-stat-7d">–</span><span class="obs-l">Requests (7d)</span></div>
+      <div class="obs-panel obs-kpi"><div class="obs-kpi-icon"><Icon name="lucide:timer" width={16} height={16} /></div><span class="obs-status" id="obs-status-latency"></span><span class="obs-n mono" id="obs-stat-latency">–</span><span class="obs-l">Avg. latency</span></div>
+      <div class="obs-panel obs-kpi"><div class="obs-kpi-icon"><Icon name="lucide:shield" width={16} height={16} /></div><span class="obs-status" id="obs-status-blocked"></span><span class="obs-n mono" id="obs-stat-blocked">–</span><span class="obs-l">Guardrail block rate</span></div>
     </div>
 
     <div class="obs-panel obs-section">
@@ -35,18 +36,20 @@
       </div>
     </div>
 
-    <div class="obs-panel obs-section">
-      <h2>Tool usage — Finance AI Agent</h2>
-      <ul class="obs-tools" id="obs-tools"></ul>
-      <p class="obs-empty" id="obs-tools-empty" hidden>No tool calls recorded yet.</p>
-    </div>
+    <div class="obs-section-grid">
+      <div class="obs-panel obs-section">
+        <h2>Tool usage — Finance AI Agent</h2>
+        <ul class="obs-tools" id="obs-tools"></ul>
+        <p class="obs-empty" id="obs-tools-empty" hidden>No tool calls recorded yet.</p>
+      </div>
 
-    <div class="obs-panel obs-section">
-      <h2>Document extraction — IDP</h2>
-      <div class="obs-kpi-row">
-        <div class="obs-kpi"><span class="obs-n mono" id="obs-stat-idp-total">–</span><span class="obs-l">Total extractions</span></div>
-        <div class="obs-kpi"><span class="obs-n mono" id="obs-stat-idp-confidence">–</span><span class="obs-l">Avg. confidence</span></div>
-        <div class="obs-kpi"><span class="obs-n mono" id="obs-stat-idp-validated">–</span><span class="obs-l">Validation pass rate</span></div>
+      <div class="obs-panel obs-section">
+        <h2>Document extraction — IDP</h2>
+        <div class="obs-idp-stats">
+          <div class="obs-idp-stat"><Icon name="lucide:file-text" width={15} height={15} /><span class="obs-n mono" id="obs-stat-idp-total">–</span><span class="obs-l">Total extractions</span></div>
+          <div class="obs-idp-stat"><Icon name="lucide:gauge" width={15} height={15} /><span class="obs-n mono" id="obs-stat-idp-confidence">–</span><span class="obs-l">Avg. confidence</span></div>
+          <div class="obs-idp-stat"><Icon name="lucide:list-checks" width={15} height={15} /><span class="obs-n mono" id="obs-stat-idp-validated">–</span><span class="obs-l">Validation pass rate</span></div>
+        </div>
       </div>
     </div>
   </div>
@@ -73,13 +76,23 @@
   .obs-live-dot{width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 0 color-mix(in srgb, var(--teal) 50%, transparent);animation:obs-pulse 2s infinite}
   @keyframes obs-pulse{70%{box-shadow:0 0 0 6px color-mix(in srgb, var(--teal) 0%, transparent)}}
 
-  .obs-panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
-  .obs-kpi-row{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px}
+  .obs-panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;box-shadow:0 6px 20px rgba(60,45,30,.06)}
+  .obs-kpi-row{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:16px}
   .obs-kpi{flex:1 1 160px;position:relative}
+  .obs-kpi-icon{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, var(--indigo) 10%, transparent);color:var(--indigo);margin-bottom:10px}
   .obs-n{display:block;font-family:var(--font-head);font-size:24px;font-weight:700;color:var(--ink)}
+  .obs-n-muted{font-family:var(--font-body);font-size:14px;font-weight:500;color:var(--muted)}
   .obs-l{color:var(--muted);font-size:12px}
-  .obs-section{margin-bottom:20px}
+  .obs-section{margin-bottom:16px}
   .obs-section h2{font-size:15px;margin-bottom:12px;font-weight:600}
+  .obs-section-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .obs-section-grid .obs-section{margin-bottom:0}
+  @media(max-width:640px){.obs-section-grid{grid-template-columns:1fr}}
+
+  .obs-idp-stats{display:flex;flex-direction:column;gap:12px}
+  .obs-idp-stat{display:flex;align-items:center;gap:10px;color:var(--indigo)}
+  .obs-idp-stat .obs-n{font-size:18px}
+  .obs-idp-stat .obs-l{margin-left:auto}
 
   .obs-status{position:absolute;top:16px;right:16px;width:8px;height:8px;border-radius:50%;background:var(--muted)}
   .obs-status.status-good{background:var(--green)}
@@ -87,20 +100,35 @@
   .obs-status.status-bad{background:var(--danger)}
   .obs-status.status-none{display:none}
 
-  .obs-trend{position:relative;height:140px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:10px}
+  .obs-trend{position:relative;height:400px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px}
   /* :global() is required on every SVG-related rule below — the chart is
      built via document.createElementNS() in observability.ts, so it never
      receives Astro's build-time data-astro-cid-* scoping attribute. Same
      reason documented for .obs-bar/.msg-row elsewhere in this codebase. */
-  :global(.obs-chart-svg){width:100%;height:100%;display:block}
-  :global(.obs-area-chat){fill:var(--indigo);opacity:.15}
-  :global(.obs-area-idp){fill:var(--coral);opacity:.15}
-  :global(.obs-line-chat){fill:none;stroke:var(--indigo);stroke-width:2}
-  :global(.obs-line-idp){fill:none;stroke:var(--coral);stroke-width:2}
-  :global(.obs-point){transition:opacity .15s ease}
-  :global(.obs-point-chat){fill:var(--indigo);opacity:0}
-  :global(.obs-point-idp){fill:var(--coral);opacity:0}
-  :global(.obs-point-chat:hover),:global(.obs-point-idp:hover){opacity:1}
+  :global(.obs-chart-svg){width:100%;height:100%;display:block;cursor:crosshair}
+  :global(.obs-gridline){stroke:var(--ink);stroke-opacity:.06}
+  /* Gradient stops fade each series' fill to fully transparent at the
+     baseline (not a flat opacity) — where the two series' areas overlap,
+     both are nearly invisible near the bottom, so the overlap stays light
+     instead of blending into a muddy solid color. */
+  :global(.obs-gradient-chat .obs-gradient-stop-top){stop-color:var(--violet);stop-opacity:.3}
+  :global(.obs-gradient-chat .obs-gradient-stop-bottom){stop-color:var(--violet);stop-opacity:0}
+  :global(.obs-gradient-idp .obs-gradient-stop-top){stop-color:var(--teal);stop-opacity:.3}
+  :global(.obs-gradient-idp .obs-gradient-stop-bottom){stop-color:var(--teal);stop-opacity:0}
+  :global(.obs-area-chat){fill:url(#obsGradChat)}
+  :global(.obs-area-idp){fill:url(#obsGradIdp)}
+  :global(.obs-line-chat){fill:none;stroke:var(--violet);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+  :global(.obs-line-idp){fill:none;stroke:var(--teal);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+  :global(.obs-point-chat){fill:var(--violet)}
+  :global(.obs-point-idp){fill:var(--teal)}
+  :global(.obs-drop-line){stroke-width:1;stroke-dasharray:3,3;opacity:.4}
+  :global(.obs-drop-line-chat){stroke:var(--violet)}
+  :global(.obs-drop-line-idp){stroke:var(--teal)}
+
+  :global(.obs-crosshair-line){position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--muted);opacity:0;transition:opacity .1s ease;pointer-events:none}
+  :global(.obs-crosshair-line.is-visible){opacity:.6}
+  :global(.obs-crosshair-readout){position:absolute;top:0;background:var(--ink);color:var(--card);font-family:var(--font-mono);font-size:11px;padding:5px 9px;border-radius:6px;white-space:nowrap;opacity:0;transition:opacity .1s ease;pointer-events:none}
+  :global(.obs-crosshair-readout.is-visible){opacity:1}
 
   /* Label overlay sits on top of the SVG in plain HTML/CSS rather than as SVG
      text — the SVG uses preserveAspectRatio="none" so it can stretch
@@ -111,20 +139,19 @@
   :global(.obs-trend-overlay){position:absolute;inset:10px;pointer-events:none}
   :global(.obs-axis-y){position:absolute;left:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--font-mono);font-size:9px;color:var(--muted)}
   :global(.obs-axis-y span){background:color-mix(in srgb, var(--bg2) 75%, transparent);padding-right:3px}
-  :global(.obs-peak-label){position:absolute;transform:translate(-50%,-135%);font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--card);padding:1px 5px;border-radius:5px;white-space:nowrap}
-  :global(.obs-peak-label-chat){background:var(--indigo)}
-  :global(.obs-peak-label-idp){background:var(--coral)}
 
-  .obs-axis-x{position:relative;height:14px;margin:4px 10px 0}
-  :global(.obs-axis-x-label){position:absolute;top:0;transform:translateX(-50%);font-family:var(--font-mono);font-size:9px;color:var(--muted);white-space:nowrap}
+  .obs-axis-x{position:relative;height:20px;margin:6px 10px 0}
+  :global(.obs-axis-x-label){position:absolute;top:0;transform:translateX(-50%);font-family:var(--font-mono);font-size:9px;color:var(--muted);white-space:nowrap;padding:3px 8px;border-radius:100px}
   :global(.obs-axis-x-label-start){transform:none}
   :global(.obs-axis-x-label-end){transform:none}
+  :global(.obs-axis-x-label.is-peak-chat){background:var(--violet);color:var(--card);font-weight:700}
+  :global(.obs-axis-x-label.is-peak-idp){background:var(--teal);color:var(--card);font-weight:700}
 
   .obs-legend{display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--muted)}
   .obs-legend-item{display:inline-flex;align-items:center;gap:6px}
   .obs-legend-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
-  .obs-legend-chat{background:var(--indigo)}
-  .obs-legend-idp{background:var(--coral)}
+  .obs-legend-chat{background:var(--violet)}
+  .obs-legend-idp{background:var(--teal)}
 
   .obs-tools{list-style:none;display:flex;flex-wrap:wrap;gap:9px}
   :global(.obs-tools li){font-size:12px;font-family:var(--font-mono);background:color-mix(in srgb, var(--card) 70%, transparent);border:1px solid var(--border);padding:6px 12px;border-radius:9px}
@@ -136,6 +163,6 @@
   @media (prefers-reduced-motion: reduce) {
     .obs-skel{animation:none;background:var(--bg2)}
     .obs-live-dot{animation:none}
-    :global(.obs-point){transition:none}
+    :global(.obs-crosshair-line),:global(.obs-crosshair-readout){transition:none}
   }
 </style>

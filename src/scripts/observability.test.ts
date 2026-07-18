@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTrendChart, buildTrendAxisLabels, CHART_WIDTH, CHART_HEIGHT, CHART_PAD_TOP, statusForBlockRate, statusForLatency, formatAgoLabel } from './observability';
+import { buildTrendChart, buildTrendAxisLabels, nearestPointIndex, CHART_WIDTH, CHART_HEIGHT, CHART_PAD_TOP, statusForBlockRate, statusForLatency, formatAgoLabel } from './observability';
 
 describe('buildTrendChart', () => {
   it('scales both series against the max of either series (not their sum)', () => {
@@ -50,15 +50,38 @@ describe('buildTrendAxisLabels', () => {
     expect(axis.dateLabels[axis.dateLabels.length - 1].xPercent).toBe(100);
   });
 
-  it('reports the chart max as the y-axis top label', () => {
-    expect(axis.maxValueLabel).toBe('13');
+  it('flags the date label matching the overall highest value as that series\' peak day', () => {
+    // chat's peak (13) beats idp's peak (7), and index 13 ("7/14") is
+    // already one of the 4 evenly-spaced labels, so no swap is needed.
+    expect(axis.dateLabels.map((l) => l.peakSeries)).toEqual([null, null, null, 'chat']);
+  });
+
+  it('swaps the closest evenly-spaced label for the peak day when the peak falls elsewhere', () => {
+    const series = Array.from({ length: 14 }, (_, i) => ({
+      date: `2026-07-${String(i + 1).padStart(2, '0')}`,
+      chatCount: 0,
+      idpCount: i === 6 ? 50 : 0, // spike on day index 6 ("7/7"), not one of {0,4,9,13}
+    }));
+    const swapChart = buildTrendChart(series);
+    const swapAxis = buildTrendAxisLabels(swapChart);
+    // Index 4 ("7/5") was closest to index 6 among {0,4,9,13} -> replaced.
+    expect(swapAxis.dateLabels.map((l) => l.text)).toEqual(['7/1', '7/7', '7/10', '7/14']);
+    expect(swapAxis.dateLabels.map((l) => l.peakSeries)).toEqual([null, 'idp', null, null]);
+  });
+
+  it('builds 5 evenly-spaced y-axis ticks from the chart max down to 0', () => {
+    expect(axis.yAxisTicks.map((t) => t.value)).toEqual([13, 10, 7, 3, 0]);
+    expect(axis.yAxisTicks[0].yPercent).toBeCloseTo((CHART_PAD_TOP / CHART_HEIGHT) * 100, 5);
+    expect(axis.yAxisTicks[axis.yAxisTicks.length - 1].yPercent).toBe(100);
   });
 
   it('labels the highest point of each series independently, not the combined total', () => {
     expect(axis.chatPeak?.text).toBe('13');
     expect(axis.chatPeak?.xPercent).toBeCloseTo(100, 5);
+    expect(axis.chatPeak?.index).toBe(13);
     expect(axis.idpPeak?.text).toBe('7');
     expect(axis.idpPeak?.xPercent).toBeCloseTo((2 / 13) * 100, 5);
+    expect(axis.idpPeak?.index).toBe(2);
   });
 
   it('omits a series peak label entirely when that series is all zero', () => {
@@ -76,6 +99,26 @@ describe('buildTrendAxisLabels', () => {
     const shortAxis = buildTrendAxisLabels(short);
     expect(shortAxis.dateLabels).toHaveLength(1);
     expect(shortAxis.dateLabels[0].text).toBe('7/1');
+  });
+});
+
+describe('nearestPointIndex', () => {
+  it('maps the left and right edges to the first and last index', () => {
+    expect(nearestPointIndex(0, 14)).toBe(0);
+    expect(nearestPointIndex(1, 14)).toBe(13);
+  });
+
+  it('rounds to the nearest index for a fraction in between', () => {
+    expect(nearestPointIndex(0.5, 14)).toBe(7); // 0.5 * 13 = 6.5 -> rounds to 7
+  });
+
+  it('clamps out-of-range fractions instead of returning an invalid index', () => {
+    expect(nearestPointIndex(-0.2, 14)).toBe(0);
+    expect(nearestPointIndex(1.3, 14)).toBe(13);
+  });
+
+  it('always returns 0 for a single-point series', () => {
+    expect(nearestPointIndex(0.5, 1)).toBe(0);
   });
 });
 
