@@ -25,30 +25,32 @@ import { Icon } from 'astro-icon/components';
       <div class="obs-panel obs-kpi"><div class="obs-kpi-icon"><Icon name="lucide:shield" width={16} height={16} /></div><span class="obs-status" id="obs-status-blocked"></span><span class="obs-n mono" id="obs-stat-blocked">–</span><span class="obs-l">Guardrail block rate</span></div>
     </div>
 
-    <div class="obs-panel obs-section">
-      <h2>Request trend <span class="obs-l">— last 14 days</span></h2>
-      <div class="obs-trend" id="obs-trend"></div>
-      <div class="obs-axis-x" id="obs-axis-x"></div>
-      <p class="obs-empty" id="obs-trend-empty" hidden>Not enough data yet — check back after a few more visitors try the demos.</p>
-      <div class="obs-legend">
-        <span class="obs-legend-item"><i class="obs-legend-dot obs-legend-chat"></i>Finance AI Agent</span>
-        <span class="obs-legend-item"><i class="obs-legend-dot obs-legend-idp"></i>IDP extraction</span>
-      </div>
-    </div>
+    <div class="obs-main-layout">
+      <div class="obs-side">
+        <div class="obs-panel obs-section">
+          <h2>Tool usage — Finance AI Agent</h2>
+          <ul class="obs-tools" id="obs-tools"></ul>
+          <p class="obs-empty" id="obs-tools-empty" hidden>No tool calls recorded yet.</p>
+        </div>
 
-    <div class="obs-section-grid">
-      <div class="obs-panel obs-section">
-        <h2>Tool usage — Finance AI Agent</h2>
-        <ul class="obs-tools" id="obs-tools"></ul>
-        <p class="obs-empty" id="obs-tools-empty" hidden>No tool calls recorded yet.</p>
+        <div class="obs-panel obs-section">
+          <h2>Document extraction — IDP</h2>
+          <div class="obs-idp-stats">
+            <div class="obs-idp-stat"><Icon name="lucide:file-text" width={15} height={15} /><span class="obs-n mono" id="obs-stat-idp-total">–</span><span class="obs-l">Total extractions</span></div>
+            <div class="obs-idp-stat"><Icon name="lucide:gauge" width={15} height={15} /><span class="obs-n mono" id="obs-stat-idp-confidence">–</span><span class="obs-l">Avg. confidence</span></div>
+            <div class="obs-idp-stat"><Icon name="lucide:list-checks" width={15} height={15} /><span class="obs-n mono" id="obs-stat-idp-validated">–</span><span class="obs-l">Validation pass rate</span></div>
+          </div>
+        </div>
       </div>
 
       <div class="obs-panel obs-section">
-        <h2>Document extraction — IDP</h2>
-        <div class="obs-idp-stats">
-          <div class="obs-idp-stat"><Icon name="lucide:file-text" width={15} height={15} /><span class="obs-n mono" id="obs-stat-idp-total">–</span><span class="obs-l">Total extractions</span></div>
-          <div class="obs-idp-stat"><Icon name="lucide:gauge" width={15} height={15} /><span class="obs-n mono" id="obs-stat-idp-confidence">–</span><span class="obs-l">Avg. confidence</span></div>
-          <div class="obs-idp-stat"><Icon name="lucide:list-checks" width={15} height={15} /><span class="obs-n mono" id="obs-stat-idp-validated">–</span><span class="obs-l">Validation pass rate</span></div>
+        <h2>Request trend <span class="obs-l">— last 14 days</span></h2>
+        <div class="obs-trend" id="obs-trend"></div>
+        <div class="obs-axis-x" id="obs-axis-x"></div>
+        <p class="obs-empty" id="obs-trend-empty" hidden>Not enough data yet — check back after a few more visitors try the demos.</p>
+        <div class="obs-legend">
+          <span class="obs-legend-item"><i class="obs-legend-dot obs-legend-chat"></i>Finance AI Agent</span>
+          <span class="obs-legend-item"><i class="obs-legend-dot obs-legend-idp"></i>IDP extraction</span>
         </div>
       </div>
     </div>
@@ -85,9 +87,14 @@ import { Icon } from 'astro-icon/components';
   .obs-l{color:var(--muted);font-size:12px}
   .obs-section{margin-bottom:16px}
   .obs-section h2{font-size:15px;margin-bottom:12px;font-weight:600}
-  .obs-section-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
-  .obs-section-grid .obs-section{margin-bottom:0}
-  @media(max-width:640px){.obs-section-grid{grid-template-columns:1fr}}
+
+  /* Tool usage + Document extraction sit in a narrower left column beside
+     the trend chart, which takes the remaining width. Stacks to a single
+     column on narrow viewports. */
+  .obs-main-layout{display:grid;grid-template-columns:260px 1fr;gap:16px}
+  .obs-side{display:flex;flex-direction:column;gap:16px}
+  .obs-side .obs-section{margin-bottom:0}
+  @media(max-width:760px){.obs-main-layout{grid-template-columns:1fr}}
 
   .obs-idp-stats{display:flex;flex-direction:column;gap:12px}
   .obs-idp-stat{display:flex;align-items:center;gap:10px;color:var(--indigo)}
@@ -100,7 +107,7 @@ import { Icon } from 'astro-icon/components';
   .obs-status.status-bad{background:var(--danger)}
   .obs-status.status-none{display:none}
 
-  .obs-trend{position:relative;height:400px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .obs-trend{position:relative;height:280px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px}
   /* :global() is required on every SVG-related rule below — the chart is
      built via document.createElementNS() in observability.ts, so it never
      receives Astro's build-time data-astro-cid-* scoping attribute. Same
