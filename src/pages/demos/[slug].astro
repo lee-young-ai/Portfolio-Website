@@ -13,7 +13,7 @@ import { SITE } from '../../site.ts';
 export function getStaticPaths() {
   const demos = {
     'ask-my-agent': {
-      title: 'Ask my Finance AI Agent',
+      title: 'Ask my AI about my experience',
       badge: 'Demo 01 — Agentic RAG',
       blurb: 'A retrieval-augmented, tool-calling agent grounded in my real résumé and projects.',
       stack: ['RAG grounding', 'Vector embeddings + Vectorize', 'Agentic tool-calling', 'Token streaming', 'Grounded citations', 'Guardrails / injection defense', 'Cloudflare AI Gateway (cache, analytics, fallback)', 'Workers AI — Llama 3.3'],
@@ -67,7 +67,7 @@ const { slug } = Astro.params;
         <div class="chatcard-head">
           <div class="avatar" aria-hidden="true">LY</div>
           <div class="head-meta">
-            <div class="head-name">Finance AI Agent</div>
+            <div class="head-name">AI Assistant</div>
             <div class="head-sub"><span class="dot"></span> Online · Cloudflare Workers AI</div>
           </div>
           <span class="head-badge mono">● live</span>
@@ -93,7 +93,7 @@ const { slug } = Astro.params;
           </span>
           <button type="submit" class="send" aria-label="Send message">→</button>
         </form>
-        <DemoLimitReached id="chat-limit-reached" message="You've used all 3 free chats with my Finance AI Agent. Interested in something like this for your team?" />
+        <DemoLimitReached id="chat-limit-reached" message="You've used all 3 free chats with my AI assistant. Interested in something like this for your team?" />
       </div>
     )}
     {slug === 'ask-my-agent' ? (
