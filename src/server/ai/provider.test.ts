@@ -37,17 +37,59 @@ describe('generateText', () => {
 });
 
 describe('generateStream', () => {
-  it('requests stream:true and returns the raw stream', async () => {
+  it('requests stream:true with a max_tokens ceiling and returns the raw stream', async () => {
     const fakeStream = new ReadableStream<Uint8Array>();
     const run = vi.fn().mockResolvedValue(fakeStream);
     const ai: AiBinding = { run };
     const result = await generateStream(ai, 'gw-1', undefined, [{ role: 'user', content: 'hi' }]);
     expect(run).toHaveBeenCalledWith(
       DEFAULT_CHAT_MODEL,
-      { messages: [{ role: 'user', content: 'hi' }], stream: true },
+      { messages: [{ role: 'user', content: 'hi' }], stream: true, max_tokens: 700 },
       { gateway: { id: 'gw-1' } }
     );
     expect(result).toBe(fakeStream);
+  });
+});
+
+describe('retry on transient upstream failure', () => {
+  it('generateText retries once after a failure and succeeds on the second attempt', async () => {
+    const run = vi.fn().mockRejectedValueOnce(new Error('504 upstream timeout')).mockResolvedValueOnce({ response: 'ok' });
+    const ai: AiBinding = { run };
+    const result = await generateText(ai, 'gw-1', undefined, [{ role: 'user', content: 'hi' }]);
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(result).toEqual({ text: 'ok', toolCalls: [] });
+  });
+
+  it('generateText gives up and rethrows after a second consecutive failure', async () => {
+    const run = vi.fn().mockRejectedValue(new Error('still down'));
+    const ai: AiBinding = { run };
+    await expect(generateText(ai, 'gw-1', undefined, [{ role: 'user', content: 'hi' }])).rejects.toThrow('still down');
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it('generateStream retries once after a failure and returns the stream from the second attempt', async () => {
+    const fakeStream = new ReadableStream<Uint8Array>();
+    const run = vi.fn().mockRejectedValueOnce(new Error('504 upstream timeout')).mockResolvedValueOnce(fakeStream);
+    const ai: AiBinding = { run };
+    const result = await generateStream(ai, 'gw-1', undefined, [{ role: 'user', content: 'hi' }]);
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(result).toBe(fakeStream);
+  });
+
+  it('treats a hung (never-resolving) call as a failure and retries, rather than waiting forever', async () => {
+    vi.useFakeTimers();
+    try {
+      const hung = new Promise<never>(() => {});
+      const run = vi.fn().mockReturnValueOnce(hung).mockResolvedValueOnce({ response: 'ok' });
+      const ai: AiBinding = { run };
+      const resultPromise = generateText(ai, 'gw-1', undefined, [{ role: 'user', content: 'hi' }]);
+      await vi.advanceTimersByTimeAsync(20_000);
+      const result = await resultPromise;
+      expect(run).toHaveBeenCalledTimes(2);
+      expect(result).toEqual({ text: 'ok', toolCalls: [] });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
