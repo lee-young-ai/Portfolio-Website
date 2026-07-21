@@ -150,6 +150,36 @@ describe('handleIdpRequest', () => {
     expect(waitUntil).toHaveBeenCalled();
   });
 
+  it('falls back to a text-model reformat when the vision model answers in prose, and succeeds', async () => {
+    const { env } = makeEnv();
+    env.AI.run = vi
+      .fn()
+      .mockResolvedValueOnce({ response: '**Vendor:** Acme, no JSON here.' }) // vision call answers in prose
+      .mockResolvedValueOnce({ response: JSON.stringify(VALID_EXTRACTION) }); // reformat call succeeds
+    const waitUntil = vi.fn();
+
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
+
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).toContain('"field":"vendor"');
+    expect(text).not.toContain("Couldn't read this document");
+    expect(env.AI.run).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the unreadable-document error when both the vision call and the reformat fallback fail to produce valid JSON', async () => {
+    const { env } = makeEnv();
+    env.AI.run = vi.fn().mockResolvedValue({ response: 'still not JSON, either time' });
+    const waitUntil = vi.fn();
+
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
+
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).toContain("Couldn't read this document");
+    expect(env.AI.run).toHaveBeenCalledTimes(2);
+  });
+
   it('returns a clean 500 JSON error when the model call itself throws', async () => {
     const { env } = makeEnv();
     env.AI.run = vi.fn().mockRejectedValue(new Error('boom'));

@@ -5,10 +5,7 @@ export interface VisionMessage {
   content: string | ContentPart[];
 }
 
-const SYSTEM_PROMPT = `You are a document-extraction engine for invoices and delivery orders. Given an image of a document, extract the following fields and return ONLY a single strict JSON object — no markdown code fences, no commentary, no explanation.
-
-Return exactly this JSON shape:
-{
+const JSON_SHAPE = `{
   "vendor": string,
   "documentNumber": string,
   "date": string,
@@ -25,7 +22,12 @@ Return exactly this JSON shape:
     "tax": "high"|"medium"|"low",
     "grandTotal": "high"|"medium"|"low"
   }
-}
+}`;
+
+const SYSTEM_PROMPT = `You are a document-extraction engine for invoices and delivery orders. Given an image of a document, extract the following fields and return ONLY a single strict JSON object — no markdown code fences, no commentary, no explanation.
+
+Return exactly this JSON shape:
+${JSON_SHAPE}
 
 If a field is unreadable or ambiguous, make your best guess and mark its confidence "low". Output ONLY the JSON object, nothing else.`;
 
@@ -38,6 +40,19 @@ export function buildExtractionMessages(imageDataUrl: string): VisionMessage[] {
         { type: 'text', text: 'Extract the structured data from this document image.' },
         { type: 'image_url', image_url: { url: imageDataUrl } },
       ],
+    },
+  ];
+}
+
+// Used when the vision model answers in prose/markdown instead of JSON
+// despite the instruction above — asks a text model to reformat the vision
+// model's own notes rather than re-analyzing the image.
+export function buildReformatMessages(rawText: string): VisionMessage[] {
+  return [
+    { role: 'system', content: 'You reformat text into strict JSON. Output ONLY the JSON object, no commentary, no markdown fences.' },
+    {
+      role: 'user',
+      content: `Convert the following document-extraction notes into exactly this JSON shape (no extra text):\n${JSON_SHAPE}\n\nNotes:\n${rawText}`,
     },
   ];
 }

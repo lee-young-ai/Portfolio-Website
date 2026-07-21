@@ -2,7 +2,7 @@ import type { AiBinding, D1Binding, KvBinding } from './types';
 import { checkUsageLimit } from './ratelimit';
 import { verifyTurnstile } from './turnstile';
 import { logIdpUsage } from './db/idp-usage-log';
-import { runVisionExtraction } from './idp/provider';
+import { runVisionExtraction, reformatAsJson } from './idp/provider';
 import { parseExtraction } from './idp/parse';
 import { validateExtraction } from './idp/validate';
 import { createIdpRevealStream, createIdpErrorStream } from './idp/reveal-stream';
@@ -90,7 +90,15 @@ export async function handleIdpRequest(
     const rawText = await runVisionExtraction(env.AI, env.AI_GATEWAY_ID, env.IDP_VISION_MODEL, body.imageDataUrl);
 
     try {
-      const extraction = parseExtraction(rawText);
+      let extraction;
+      try {
+        extraction = parseExtraction(rawText);
+      } catch {
+        // The vision model answered in prose instead of JSON — ask a text
+        // model to reformat its own notes rather than giving up immediately.
+        const reformatted = await reformatAsJson(env.AI, env.AI_GATEWAY_ID, rawText);
+        extraction = parseExtraction(reformatted);
+      }
       const validated = validateExtraction(extraction);
       waitUntil(
         logIdpUsage(env.DB, {
