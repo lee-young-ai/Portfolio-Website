@@ -2,7 +2,7 @@ import type { AiBinding, VectorizeBinding, D1Binding, KvBinding, ChatMessage } f
 import { checkInput } from './guardrails';
 import { checkUsageLimit } from './ratelimit';
 import { verifyTurnstile } from './turnstile';
-import { errorMessage } from './log';
+import { errorMessage, isDailyNeuronQuotaExceeded } from './log';
 import { logUsage } from './db/usage-log';
 import { embed, generateText, generateStream } from './ai/provider';
 import { retrieve } from './rag/retrieve';
@@ -19,6 +19,7 @@ export interface AgentEnv {
   TURNSTILE_SECRET: string;
   AI_GATEWAY_ID: string;
   LLM_MODEL?: string;
+  CHAT_LIFETIME_LIMIT?: string;
 }
 
 export interface AgentRequestBody {
@@ -28,8 +29,15 @@ export interface AgentRequestBody {
 }
 
 const RATE_LIMIT_PER_MINUTE = 5;
-const LIFETIME_LIMIT = 3;
+const DEFAULT_LIFETIME_LIMIT = 8;
 const RETRIEVAL_TOP_K = 4;
+const DAILY_QUOTA_MESSAGE =
+  "This demo has reached today's free usage cap across all visitors — nothing's broken, it just resets at 00:00 UTC. Feel free to explore the case studies in the meantime, or check back after the reset.";
+
+function resolveLifetimeLimit(envValue: string | undefined): number {
+  const parsed = envValue ? parseInt(envValue, 10) : NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_LIFETIME_LIMIT;
+}
 
 function jsonError(status: number, error: string, extra?: Record<string, unknown>): Response {
   return new Response(JSON.stringify({ error, ...extra }), { status, headers: { 'Content-Type': 'application/json' } });
@@ -59,14 +67,19 @@ export async function handleAgentRequest(
     return jsonError(403, 'Verification failed');
   }
 
-  const usageResult = await checkUsageLimit(env.RATE_LIMIT_KV, ip, now, RATE_LIMIT_PER_MINUTE, LIFETIME_LIMIT);
+  const lifetimeLimit = resolveLifetimeLimit(env.CHAT_LIFETIME_LIMIT);
+  const usageResult = await checkUsageLimit(env.RATE_LIMIT_KV, ip, now, RATE_LIMIT_PER_MINUTE, lifetimeLimit);
   if (usageResult !== 'ok') {
     waitUntil(
       logUsage(env.DB, { ip, messageLength: body.message.length, usedTool: null, rateLimited: true, guardrailBlocked: false, latencyMs: Date.now() - now })
         .catch((e) => console.error('agent-chat: usage log write failed', errorMessage(e)))
     );
     if (usageResult === 'lifetime-limited') {
-      return jsonError(429, "You've used all 3 free tries for this demo.", { limitReached: true });
+      return jsonError(
+        429,
+        `You've used all ${lifetimeLimit} free chats with my AI assistant. Interested in something like this for your team?`,
+        { limitReached: true }
+      );
     }
     return jsonError(429, 'Rate limit reached — try again shortly.');
   }
@@ -121,6 +134,10 @@ export async function handleAgentRequest(
       headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' },
     });
   } catch (e) {
+    if (isDailyNeuronQuotaExceeded(e)) {
+      console.error('agent-chat: daily Workers AI quota exhausted', errorMessage(e));
+      return jsonError(503, DAILY_QUOTA_MESSAGE, { dailyQuotaExceeded: true });
+    }
     console.error('agent-chat: request failed', errorMessage(e));
     return jsonError(500, 'Something went wrong. Please try again.');
   }

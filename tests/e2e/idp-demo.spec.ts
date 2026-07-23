@@ -168,11 +168,18 @@ test('starting a second extraction clears stale data instead of flashing the pre
 });
 
 test('shows the trial-ended takeover card instead of a plain error when the lifetime limit is hit', async ({ page }) => {
+  // The server computes the real try-count message dynamically (from
+  // IDP_LIFETIME_LIMIT), and the client displays it verbatim rather than
+  // the static fallback baked into the page — so the mocked number here
+  // (4) proves the dynamic text actually renders, not just any text.
   await page.route('**/api/idp-extract', (route) =>
     route.fulfill({
       status: 429,
       contentType: 'application/json',
-      body: JSON.stringify({ error: "You've used all 3 free tries for this demo.", limitReached: true }),
+      body: JSON.stringify({
+        error: "You've used all 4 free document extractions. Interested in something like this for your team?",
+        limitReached: true,
+      }),
     })
   );
 
@@ -181,7 +188,7 @@ test('shows the trial-ended takeover card instead of a plain error when the life
 
   await expect(page.locator('#idp-limit-reached')).toBeVisible();
   await expect(page.locator('#idp-limit-reached')).toContainText('Thanks for trying it out!');
-  await expect(page.locator('#idp-limit-reached')).toContainText('document extractions');
+  await expect(page.locator('#idp-limit-reached')).toContainText('all 4 free document extractions');
   await expect(page.locator('#idp-upload')).toBeHidden();
   await expect(page.locator('#idp-result')).toBeHidden();
   await expect(page.locator('#idp-result-error')).toBeHidden();

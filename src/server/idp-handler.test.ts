@@ -90,11 +90,12 @@ describe('handleIdpRequest', () => {
     expect(waitUntil).toHaveBeenCalled();
   });
 
-  it('returns limitReached: true in the JSON body once the lifetime limit is hit (not just a plain rate-limit message)', async () => {
+  it('returns limitReached: true in the JSON body once the lifetime limit is hit (not just a plain rate-limit message), using the default limit when IDP_LIFETIME_LIMIT is unset', async () => {
     const { env } = makeEnv();
+    // Default is 5, since IDP_LIFETIME_LIMIT isn't set on this env.
     const kvStore = new Map<string, string>();
     env.RATE_LIMIT_KV = {
-      get: vi.fn(async (key: string) => (key.startsWith('rate:lifetime:') ? '3' : (kvStore.get(key) ?? null))),
+      get: vi.fn(async (key: string) => (key.startsWith('rate:lifetime:') ? '5' : (kvStore.get(key) ?? null))),
       put: vi.fn(async (key: string, value: string) => {
         kvStore.set(key, value);
       }),
@@ -102,7 +103,26 @@ describe('handleIdpRequest', () => {
     const res = await handleIdpRequest(makeRequest(VALID_BODY), env, vi.fn());
     expect(res.status).toBe(429);
     const json = await res.json();
-    expect(json).toEqual({ error: "You've used all 3 free tries for this demo.", limitReached: true });
+    expect(json).toEqual({
+      error: "You've used all 5 free document extractions. Interested in something like this for your team?",
+      limitReached: true,
+    });
+  });
+
+  it('honors IDP_LIFETIME_LIMIT from env instead of the default', async () => {
+    const { env } = makeEnv();
+    env.IDP_LIFETIME_LIMIT = '2';
+    const kvStore = new Map<string, string>();
+    env.RATE_LIMIT_KV = {
+      get: vi.fn(async (key: string) => (key.startsWith('rate:lifetime:') ? '2' : (kvStore.get(key) ?? null))),
+      put: vi.fn(async (key: string, value: string) => {
+        kvStore.set(key, value);
+      }),
+    };
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, vi.fn());
+    expect(res.status).toBe(429);
+    const json = await res.json();
+    expect((json as { error: string }).error).toContain('all 2 free document extractions');
   });
 
   it('is not rate limited by Demo 01 agent-handler traffic already recorded against the bare IP', async () => {
@@ -187,6 +207,32 @@ describe('handleIdpRequest', () => {
     expect(res.status).toBe(500);
     const json = await res.json();
     expect(json).toEqual({ error: 'Something went wrong. Please try again.' });
+  });
+
+  const DAILY_QUOTA_ERROR = new Error(
+    "AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare's Workers Paid plan if you would like to continue usage."
+  );
+
+  it('returns a distinct 503 with a friendly reset message when the vision call hits the daily Workers AI Neuron quota', async () => {
+    const { env } = makeEnv();
+    env.AI.run = vi.fn().mockRejectedValue(DAILY_QUOTA_ERROR);
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, vi.fn());
+    expect(res.status).toBe(503);
+    const json = await res.json();
+    expect(json).toEqual({ error: expect.stringContaining('00:00 UTC'), dailyQuotaExceeded: true });
+  });
+
+  it('streams the daily-quota message (not the generic unreadable-document one) when the reformat fallback hits the quota', async () => {
+    const { env } = makeEnv();
+    env.AI.run = vi
+      .fn()
+      .mockResolvedValueOnce({ response: '**Vendor:** Acme, no JSON here.' }) // vision call answers in prose
+      .mockRejectedValueOnce(DAILY_QUOTA_ERROR); // reformat fallback hits the daily quota
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, vi.fn());
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).toContain('00:00 UTC');
+    expect(text).not.toContain("Couldn't read this document");
   });
 
   it('does not reject and logs a warning when the usage-log write itself fails', async () => {

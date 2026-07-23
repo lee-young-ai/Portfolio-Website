@@ -89,14 +89,14 @@ describe('handleAgentRequest', () => {
     expect(waitUntil).toHaveBeenCalled();
   });
 
-  it('returns limitReached: true in the JSON body once the lifetime limit is hit (not just a plain rate-limit message)', async () => {
+  it('returns limitReached: true in the JSON body once the lifetime limit is hit (not just a plain rate-limit message), using the default limit when CHAT_LIFETIME_LIMIT is unset', async () => {
     const { env } = makeEnv();
-    // Pre-seed the KV so the *lifetime* counter is already at its limit (3),
-    // while leaving the per-minute counter untouched so only the lifetime
-    // check is what fails.
+    // Pre-seed the KV so the *lifetime* counter is already at its limit (the
+    // default of 8, since CHAT_LIFETIME_LIMIT isn't set on this env), while
+    // leaving the per-minute counter untouched so only the lifetime check fails.
     const kvStore = new Map<string, string>();
     env.RATE_LIMIT_KV = {
-      get: vi.fn(async (key: string) => (key.startsWith('rate:lifetime:') ? '3' : (kvStore.get(key) ?? null))),
+      get: vi.fn(async (key: string) => (key.startsWith('rate:lifetime:') ? '8' : (kvStore.get(key) ?? null))),
       put: vi.fn(async (key: string, value: string) => {
         kvStore.set(key, value);
       }),
@@ -104,7 +104,42 @@ describe('handleAgentRequest', () => {
     const res = await handleAgentRequest(makeRequest({ message: 'Hi', turnstileToken: 't' }), env, content, vi.fn());
     expect(res.status).toBe(429);
     const json = await res.json();
-    expect(json).toEqual({ error: "You've used all 3 free tries for this demo.", limitReached: true });
+    expect(json).toEqual({
+      error: "You've used all 8 free chats with my AI assistant. Interested in something like this for your team?",
+      limitReached: true,
+    });
+  });
+
+  it('honors CHAT_LIFETIME_LIMIT from env instead of the default', async () => {
+    const { env } = makeEnv();
+    env.CHAT_LIFETIME_LIMIT = '2';
+    const kvStore = new Map<string, string>();
+    env.RATE_LIMIT_KV = {
+      get: vi.fn(async (key: string) => (key.startsWith('rate:lifetime:') ? '2' : (kvStore.get(key) ?? null))),
+      put: vi.fn(async (key: string, value: string) => {
+        kvStore.set(key, value);
+      }),
+    };
+    const res = await handleAgentRequest(makeRequest({ message: 'Hi', turnstileToken: 't' }), env, content, vi.fn());
+    expect(res.status).toBe(429);
+    const json = await res.json();
+    expect((json as { error: string }).error).toContain('all 2 free chats');
+  });
+
+  it('falls back to the default limit when CHAT_LIFETIME_LIMIT is not a valid positive number', async () => {
+    const { env } = makeEnv();
+    env.CHAT_LIFETIME_LIMIT = 'not-a-number';
+    const kvStore = new Map<string, string>();
+    env.RATE_LIMIT_KV = {
+      get: vi.fn(async (key: string) => (key.startsWith('rate:lifetime:') ? '8' : (kvStore.get(key) ?? null))),
+      put: vi.fn(async (key: string, value: string) => {
+        kvStore.set(key, value);
+      }),
+    };
+    const res = await handleAgentRequest(makeRequest({ message: 'Hi', turnstileToken: 't' }), env, content, vi.fn());
+    expect(res.status).toBe(429);
+    const json = await res.json();
+    expect((json as { error: string }).error).toContain('all 8 free chats');
   });
 
   it('returns 400 for a guardrail-blocked message without calling the model at all (not even to embed)', async () => {
@@ -162,6 +197,24 @@ describe('handleAgentRequest', () => {
     expect(res.status).toBe(500);
     const json = await res.json();
     expect(json).toEqual({ error: 'Something went wrong. Please try again.' });
+  });
+
+  it('returns a distinct 503 with a friendly reset message when the daily Workers AI Neuron quota is exhausted', async () => {
+    const { env } = makeEnv({
+      aiRun: (_model, input) => {
+        if ((input as { text?: string[] }).text) return { data: [[0.1, 0.2]] };
+        throw new Error(
+          "AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare's Workers Paid plan if you would like to continue usage."
+        );
+      },
+    });
+    const res = await handleAgentRequest(makeRequest({ message: 'Hi there', turnstileToken: 't' }), env, content, vi.fn());
+    expect(res.status).toBe(503);
+    const json = await res.json();
+    expect(json).toEqual({
+      error: expect.stringContaining('00:00 UTC'),
+      dailyQuotaExceeded: true,
+    });
   });
 
   it('does not reject and logs a warning when the usage-log write itself fails', async () => {

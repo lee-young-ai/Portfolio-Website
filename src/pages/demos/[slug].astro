@@ -58,7 +58,10 @@ const { slug } = Astro.params;
           Verified
         </span>
         <IdpResultPanel />
-        <DemoLimitReached id="idp-limit-reached" message="You've used all 3 free document extractions. Interested in something like this for your team?" />
+        {/* Static fallback only — the client overwrites this with the server's
+            live message (reflecting IDP_LIFETIME_LIMIT in wrangler.toml) before
+            ever showing the takeover, so this text is rarely if ever seen. */}
+        <DemoLimitReached id="idp-limit-reached" message="You've used all 5 free document extractions. Interested in something like this for your team?" />
       </>
     )}
     {slug === 'agent-observability' && <ObservabilityDashboard />}
@@ -93,7 +96,10 @@ const { slug } = Astro.params;
           </span>
           <button type="submit" class="send" aria-label="Send message">→</button>
         </form>
-        <DemoLimitReached id="chat-limit-reached" message="You've used all 3 free chats with my AI assistant. Interested in something like this for your team?" />
+        {/* Static fallback only — the client overwrites this with the server's
+            live message (reflecting CHAT_LIFETIME_LIMIT in wrangler.toml) before
+            ever showing the takeover, so this text is rarely if ever seen. */}
+        <DemoLimitReached id="chat-limit-reached" message="You've used all 8 free chats with my AI assistant. Interested in something like this for your team?" />
       </div>
     )}
     {slug === 'ask-my-agent' ? (

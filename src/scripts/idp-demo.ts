@@ -133,7 +133,7 @@ function showResultError(message: string) {
   errorBox.textContent = message;
 }
 
-function showLimitReached() {
+function showLimitReached(message?: string) {
   const upload = document.getElementById('idp-upload');
   const result = document.getElementById('idp-result');
   const resultError = document.getElementById('idp-result-error');
@@ -141,7 +141,16 @@ function showLimitReached() {
   if (upload) upload.hidden = true;
   if (result) result.hidden = true;
   if (resultError) resultError.hidden = true;
-  if (takeover) takeover.hidden = false;
+  if (takeover) {
+    // The actual try-count is configured server-side (IDP_LIFETIME_LIMIT)
+    // and can change without a code deploy, so prefer the server's message
+    // text over the static copy baked into this component at build time.
+    if (message) {
+      const sub = takeover.querySelector('.limit-sub');
+      if (sub) sub.textContent = message;
+    }
+    takeover.hidden = false;
+  }
 }
 
 function handleField(event: RevealEvent) {
@@ -204,7 +213,7 @@ async function startExtraction(imageDataUrl: string, docSource: 'sample' | 'uplo
     const err = await res.json().catch(() => ({ error: 'Something went wrong.' }));
     const errObj = err as { error?: string; limitReached?: boolean };
     if (errObj.limitReached) {
-      showLimitReached();
+      showLimitReached(errObj.error);
       return;
     }
     showResultError(errObj.error ?? 'Something went wrong. Please try again.');

@@ -44,13 +44,22 @@ function appendMessage(role: 'user' | 'assistant', text: string): HTMLElement {
   return bubble;
 }
 
-function showLimitReached() {
+function showLimitReached(message?: string) {
   const messages = document.getElementById('chat-messages');
   const form = document.getElementById('chat-form');
   const takeover = document.getElementById('chat-limit-reached');
   if (messages) messages.hidden = true;
   if (form) form.hidden = true;
-  if (takeover) takeover.hidden = false;
+  if (takeover) {
+    // The actual try-count is configured server-side (CHAT_LIFETIME_LIMIT)
+    // and can change without a code deploy, so prefer the server's message
+    // text over the static copy baked into this component at build time.
+    if (message) {
+      const sub = takeover.querySelector('.limit-sub');
+      if (sub) sub.textContent = message;
+    }
+    takeover.hidden = false;
+  }
 }
 
 async function sendMessage(message: string, turnstileToken: string) {
@@ -67,7 +76,7 @@ async function sendMessage(message: string, turnstileToken: string) {
     const err = await res.json().catch(() => ({ error: 'Something went wrong.' }));
     const errObj = err as { error?: string; limitReached?: boolean };
     if (errObj.limitReached) {
-      showLimitReached();
+      showLimitReached(errObj.error);
       return;
     }
     assistantBubble.textContent = errObj.error ?? 'Something went wrong. Please try again.';

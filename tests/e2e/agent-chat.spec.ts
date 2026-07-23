@@ -61,11 +61,18 @@ test('clicking a suggested prompt chip auto-fills and submits without a separate
 });
 
 test('shows the trial-ended takeover card instead of a plain error when the lifetime limit is hit', async ({ page }) => {
+  // The server computes the real try-count message dynamically (from
+  // CHAT_LIFETIME_LIMIT), and the client displays it verbatim rather than
+  // the static fallback baked into the page — so the mocked number here
+  // (7) proves the dynamic text actually renders, not just any text.
   await page.route('**/api/agent', (route) =>
     route.fulfill({
       status: 429,
       contentType: 'application/json',
-      body: JSON.stringify({ error: "You've used all 3 free tries for this demo.", limitReached: true }),
+      body: JSON.stringify({
+        error: "You've used all 7 free chats with my AI assistant. Interested in something like this for your team?",
+        limitReached: true,
+      }),
     })
   );
 
@@ -75,7 +82,7 @@ test('shows the trial-ended takeover card instead of a plain error when the life
 
   await expect(page.locator('#chat-limit-reached')).toBeVisible();
   await expect(page.locator('#chat-limit-reached')).toContainText('Thanks for trying it out!');
-  await expect(page.locator('#chat-limit-reached')).toContainText('Finance AI Agent');
+  await expect(page.locator('#chat-limit-reached')).toContainText('all 7 free chats');
   await expect(page.locator('#chat-messages')).toBeHidden();
   await expect(page.locator('#chat-form')).toBeHidden();
 });
