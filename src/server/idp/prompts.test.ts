@@ -15,6 +15,13 @@ describe('buildExtractionMessages', () => {
     expect(content[0]).toEqual({ type: 'text', text: expect.any(String) });
     expect(content[1]).toEqual({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,ABC123' } });
   });
+
+  it('instructs that tax/subtotal/grandTotal are amounts, never a percentage rate', () => {
+    const messages = buildExtractionMessages('data:image/jpeg;base64,ABC123');
+    const systemContent = messages[0].content as string;
+    expect(systemContent.toLowerCase()).toContain('never percentages');
+    expect(systemContent).toContain('tax = subtotal × rate');
+  });
 });
 
 describe('buildReformatMessages', () => {

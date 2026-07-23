@@ -38,6 +38,15 @@ export function getStaticPaths() {
 }
 const { demo } = Astro.props;
 const { slug } = Astro.params;
+
+// Cloudflare's official test key — always verifies, used everywhere by
+// default (local dev, the E2E suite, this page normally). Real bot
+// protection only applies to the actual deployed production site, via
+// `npm run deploy` explicitly setting PUBLIC_TURNSTILE_SITEKEY — never
+// via a committed .env file, so a plain `npm run build` (including the
+// E2E suite's own build step) can never accidentally pick up the real
+// key and make automated testing flaky.
+const TURNSTILE_SITEKEY = import.meta.env.PUBLIC_TURNSTILE_SITEKEY || '1x00000000000000000000AA';
 ---
 <Base title={`${demo.title} — Live AI Demo — ${SITE.name}`} description={demo.blurb}>
   <Nav />
@@ -52,7 +61,7 @@ const { slug } = Astro.params;
     {slug === 'idp' && (
       <>
         <IdpUploadPanel />
-        <div class="cf-turnstile" data-sitekey="1x00000000000000000000AA" data-appearance="interaction-only" data-callback="onIdpTurnstileVerified"></div>
+        <div class="cf-turnstile" data-sitekey={TURNSTILE_SITEKEY} data-appearance="interaction-only" data-callback="onIdpTurnstileVerified"></div>
         <span id="idp-verify-badge" class="verify-badge mono" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="12" height="12"><path d="M20 6L9 17l-5-5"></path></svg>
           Verified
@@ -61,7 +70,7 @@ const { slug } = Astro.params;
         {/* Static fallback only — the client overwrites this with the server's
             live message (reflecting IDP_LIFETIME_LIMIT in wrangler.toml) before
             ever showing the takeover, so this text is rarely if ever seen. */}
-        <DemoLimitReached id="idp-limit-reached" message="You've used all 5 free document extractions. Interested in something like this for your team?" />
+        <DemoLimitReached id="idp-limit-reached" message="You've used all 5 free document extractions. Enjoyed it? I'd love to hear from you — whether that's about a role or anything else." />
       </>
     )}
     {slug === 'agent-observability' && <ObservabilityDashboard />}
@@ -89,7 +98,7 @@ const { slug } = Astro.params;
         </div>
         <form id="chat-form" class="chat-form">
           <input id="chat-input" type="text" placeholder="Ask about my experience or projects…" autocomplete="off" required />
-          <div class="cf-turnstile" data-sitekey="1x00000000000000000000AA" data-appearance="interaction-only" data-callback="onTurnstileVerified"></div>
+          <div class="cf-turnstile" data-sitekey={TURNSTILE_SITEKEY} data-appearance="interaction-only" data-callback="onTurnstileVerified"></div>
           <span id="verify-badge" class="verify-badge mono" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="12" height="12"><path d="M20 6L9 17l-5-5"></path></svg>
             Verified
@@ -99,7 +108,7 @@ const { slug } = Astro.params;
         {/* Static fallback only — the client overwrites this with the server's
             live message (reflecting CHAT_LIFETIME_LIMIT in wrangler.toml) before
             ever showing the takeover, so this text is rarely if ever seen. */}
-        <DemoLimitReached id="chat-limit-reached" message="You've used all 8 free chats with my AI assistant. Interested in something like this for your team?" />
+        <DemoLimitReached id="chat-limit-reached" message="You've used all 8 free chats with my AI assistant. Enjoyed it? I'd love to hear from you — whether that's about a role or anything else." />
       </div>
     )}
     {slug === 'ask-my-agent' ? (

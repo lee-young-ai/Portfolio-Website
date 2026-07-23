@@ -10,12 +10,14 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "deploy": "cross-env PUBLIC_TURNSTILE_SITEKEY=0x4AAAAAAD7tVsQhOx35sZj5 npm run build && wrangler pages deploy dist --project-name lee-young --branch main --commit-dirty=true",
     "check": "astro check && tsc -p tsconfig.functions.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "generate:data": "node scripts/generate-agent-data.ts",
     "copy:pdf-worker": "node scripts/copy-pdf-worker.ts",
+    "inspect:rag": "node scripts/inspect-rag.ts",
     "prebuild": "npm run generate:data && npm run copy:pdf-worker",
     "predev": "npm run generate:data && npm run copy:pdf-worker",
     "pretest": "npm run generate:data"
@@ -38,6 +40,7 @@
     "@axe-core/playwright": "^4.12.1",
     "@cloudflare/workers-types": "^5.20260705.1",
     "@playwright/test": "^1.61.1",
+    "cross-env": "^10.1.0",
     "gray-matter": "^4.0.3",
     "typescript": "^5.9.3",
     "vitest": "^4.1.9"

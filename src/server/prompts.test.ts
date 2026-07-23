@@ -34,4 +34,15 @@ describe('buildSystemPrompt', () => {
     const prompt = buildSystemPrompt([]);
     expect(prompt).toContain('(no matching context found)');
   });
+
+  it('instructs against fake/placeholder citations like "(source: CONTEXT)"', () => {
+    const prompt = buildSystemPrompt([]);
+    expect(prompt).toContain('(source: CONTEXT)');
+    expect(prompt.toLowerCase()).toContain('fake or placeholder citation');
+  });
+
+  it('instructs prioritizing AI/agent-specific skills over the general list for tech-stack questions', () => {
+    const prompt = buildSystemPrompt([]);
+    expect(prompt.toLowerCase()).toContain('ai-, rag-, llm-, and agent-specific skills');
+  });
 });

@@ -1,5 +1,5 @@
 import type { AiBinding, D1Binding, KvBinding } from './types';
-import { checkUsageLimit } from './ratelimit';
+import { checkUsageLimit, recordLifetimeUse } from './ratelimit';
 import { verifyTurnstile } from './turnstile';
 import { logIdpUsage } from './db/idp-usage-log';
 import { runVisionExtraction, reformatAsJson } from './idp/provider';
@@ -92,7 +92,7 @@ export async function handleIdpRequest(
     if (usageResult === 'lifetime-limited') {
       return jsonError(
         429,
-        `You've used all ${lifetimeLimit} free document extractions. Interested in something like this for your team?`,
+        `You've used all ${lifetimeLimit} free document extractions. Enjoyed it? I'd love to hear from you — whether that's about a role or anything else.`,
         { limitReached: true }
       );
     }
@@ -118,6 +118,9 @@ export async function handleIdpRequest(
           ip, docSource: body.docSource, avgConfidence: validated.avgConfidenceScore,
           validationPassed: validated.allPassed, rateLimited: false, guardrailBlocked: false, latencyMs: Date.now() - now,
         }).catch((e) => console.error('idp-extract: usage log write failed', errorMessage(e)))
+      );
+      waitUntil(
+        recordLifetimeUse(env.RATE_LIMIT_KV, `idp:${ip}`).catch((e) => console.error('idp-extract: lifetime-use record failed', errorMessage(e)))
       );
       return sseResponse(createIdpRevealStream(validated));
     } catch (e) {

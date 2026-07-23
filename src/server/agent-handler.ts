@@ -1,6 +1,6 @@
 import type { AiBinding, VectorizeBinding, D1Binding, KvBinding, ChatMessage } from './types';
 import { checkInput } from './guardrails';
-import { checkUsageLimit } from './ratelimit';
+import { checkUsageLimit, recordLifetimeUse } from './ratelimit';
 import { verifyTurnstile } from './turnstile';
 import { errorMessage, isDailyNeuronQuotaExceeded } from './log';
 import { logUsage } from './db/usage-log';
@@ -77,7 +77,7 @@ export async function handleAgentRequest(
     if (usageResult === 'lifetime-limited') {
       return jsonError(
         429,
-        `You've used all ${lifetimeLimit} free chats with my AI assistant. Interested in something like this for your team?`,
+        `You've used all ${lifetimeLimit} free chats with my AI assistant. Enjoyed it? I'd love to hear from you — whether that's about a role or anything else.`,
         { limitReached: true }
       );
     }
@@ -128,6 +128,9 @@ export async function handleAgentRequest(
       // past that point.
       logUsage(env.DB, { ip, messageLength: body.message.length, usedTool, rateLimited: false, guardrailBlocked: false, latencyMs: Date.now() - now })
         .catch((e) => console.error('agent-chat: usage log write failed', errorMessage(e)))
+    );
+    waitUntil(
+      recordLifetimeUse(env.RATE_LIMIT_KV, ip).catch((e) => console.error('agent-chat: lifetime-use record failed', errorMessage(e)))
     );
 
     return new Response(sse, {

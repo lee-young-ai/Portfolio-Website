@@ -177,7 +177,7 @@ test('shows the trial-ended takeover card instead of a plain error when the life
       status: 429,
       contentType: 'application/json',
       body: JSON.stringify({
-        error: "You've used all 4 free document extractions. Interested in something like this for your team?",
+        error: "You've used all 4 free document extractions. Enjoyed it? I'd love to hear from you — whether that's about a role or anything else.",
         limitReached: true,
       }),
     })

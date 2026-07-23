@@ -104,7 +104,7 @@ describe('handleIdpRequest', () => {
     expect(res.status).toBe(429);
     const json = await res.json();
     expect(json).toEqual({
-      error: "You've used all 5 free document extractions. Interested in something like this for your team?",
+      error: "You've used all 5 free document extractions. Enjoyed it? I'd love to hear from you — whether that's about a role or anything else.",
       limitReached: true,
     });
   });
@@ -250,6 +250,54 @@ describe('handleIdpRequest', () => {
     await expect(Promise.all(waitUntilPromises)).resolves.toBeDefined();
     expect(consoleSpy).toHaveBeenCalledWith('idp-extract: usage log write failed', 'db unavailable');
     consoleSpy.mockRestore();
+  });
+
+  it('spends a lifetime try on a successful extraction', async () => {
+    const { env } = makeEnv();
+    const kvStore = new Map<string, string>();
+    env.RATE_LIMIT_KV = {
+      get: vi.fn(async (key: string) => kvStore.get(key) ?? null),
+      put: vi.fn(async (key: string, value: string) => {
+        kvStore.set(key, value);
+      }),
+    };
+    const waitUntilPromises: Promise<unknown>[] = [];
+    const waitUntil = vi.fn((p: Promise<unknown>) => waitUntilPromises.push(p));
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
+    await Promise.all(waitUntilPromises);
+    expect(res.status).toBe(200);
+    expect(kvStore.get('rate:lifetime:idp:1.2.3.4')).toBe('1');
+  });
+
+  it('does NOT spend a lifetime try when the document is unreadable (parse + reformat both fail)', async () => {
+    const { env } = makeEnv({ aiResponse: 'I could not read this image.' });
+    const kvStore = new Map<string, string>();
+    env.RATE_LIMIT_KV = {
+      get: vi.fn(async (key: string) => kvStore.get(key) ?? null),
+      put: vi.fn(async (key: string, value: string) => {
+        kvStore.set(key, value);
+      }),
+    };
+    const waitUntilPromises: Promise<unknown>[] = [];
+    const waitUntil = vi.fn((p: Promise<unknown>) => waitUntilPromises.push(p));
+    await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
+    await Promise.all(waitUntilPromises);
+    expect(kvStore.get('rate:lifetime:idp:1.2.3.4')).toBeUndefined();
+  });
+
+  it('does NOT spend a lifetime try when the vision call itself throws', async () => {
+    const { env } = makeEnv();
+    env.AI.run = vi.fn().mockRejectedValue(new Error('boom'));
+    const kvStore = new Map<string, string>();
+    env.RATE_LIMIT_KV = {
+      get: vi.fn(async (key: string) => kvStore.get(key) ?? null),
+      put: vi.fn(async (key: string, value: string) => {
+        kvStore.set(key, value);
+      }),
+    };
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, vi.fn());
+    expect(res.status).toBe(500);
+    expect(kvStore.get('rate:lifetime:idp:1.2.3.4')).toBeUndefined();
   });
 
   it('records a non-negative latency_ms on the rate-limited logging path', async () => {

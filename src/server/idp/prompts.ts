@@ -29,6 +29,8 @@ const SYSTEM_PROMPT = `You are a document-extraction engine for invoices and del
 Return exactly this JSON shape:
 ${JSON_SHAPE}
 
+Important: "subtotal", "tax", and "grandTotal" are all currency AMOUNTS in the same units (e.g. 214.57), never percentages. If the document shows a tax RATE (e.g. "VAT 20%") separately from a tax AMOUNT (e.g. "Total VAT: 214.57"), use the amount — never write the rate number (like 20) into the "tax" field. If only a rate is shown and no amount, compute the amount yourself: tax = subtotal × rate.
+
 If a field is unreadable or ambiguous, make your best guess and mark its confidence "low". Output ONLY the JSON object, nothing else.`;
 
 export function buildExtractionMessages(imageDataUrl: string): VisionMessage[] {
