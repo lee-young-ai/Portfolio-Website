@@ -48,6 +48,20 @@ describe('verifyTurnstile', () => {
     consoleSpy.mockRestore();
   });
 
+  it('trims whitespace from the secret and token before sending — a pasted secret with a trailing newline should still verify correctly', async () => {
+    const fetchSpy = vi.fn().mockResolvedValue({ json: async () => ({ success: true }) });
+    global.fetch = fetchSpy as unknown as typeof fetch;
+
+    await verifyTurnstile(' tok-123 \n', '  secret-abc\n', '1.2.3.4');
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+      expect.objectContaining({
+        body: JSON.stringify({ secret: 'secret-abc', response: 'tok-123', remoteip: '1.2.3.4' }),
+      })
+    );
+  });
+
   it('does not log anything on success', async () => {
     global.fetch = vi.fn().mockResolvedValue({ json: async () => ({ success: true }) }) as unknown as typeof fetch;
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
