@@ -37,4 +37,24 @@ describe('verifyTurnstile', () => {
     const result = await verifyTurnstile('bad-token', 'secret', null);
     expect(result).toBe(false);
   });
+
+  it('logs the real error-codes from siteverify on failure, instead of swallowing the reason', async () => {
+    global.fetch = vi.fn().mockResolvedValue({ json: async () => ({ success: false, 'error-codes': ['invalid-input-secret'] }) }) as unknown as typeof fetch;
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await verifyTurnstile('some-token', 'wrong-secret', '1.2.3.4');
+
+    expect(consoleSpy).toHaveBeenCalledWith('turnstile: siteverify rejected token', JSON.stringify(['invalid-input-secret']));
+    consoleSpy.mockRestore();
+  });
+
+  it('does not log anything on success', async () => {
+    global.fetch = vi.fn().mockResolvedValue({ json: async () => ({ success: true }) }) as unknown as typeof fetch;
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await verifyTurnstile('good-token', 'secret', '1.2.3.4');
+
+    expect(consoleSpy).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
 });
