@@ -41,6 +41,17 @@ describe('buildSystemPrompt', () => {
     expect(prompt.toLowerCase()).toContain('fake or placeholder citation');
   });
 
+  it('instructs the exact single-parens citation format and forbids nesting the context label into it', () => {
+    // The CONTEXT block labels each chunk as "[1] (source: Name)" for the
+    // model to read — but without an explicit output format, the model was
+    // observed echoing that whole label back, producing a doubled citation
+    // like "(source: [1] (source: Finance Agent))" instead of "(Finance Agent)".
+    const prompt = buildSystemPrompt([]);
+    expect(prompt).toContain('(Finance Agent)');
+    expect(prompt.toLowerCase()).toContain('do not include the bracket');
+    expect(prompt.toLowerCase()).toContain('never nest or duplicate a citation');
+  });
+
   it('instructs prioritizing AI/agent-specific skills over the general list for tech-stack questions', () => {
     const prompt = buildSystemPrompt([]);
     expect(prompt.toLowerCase()).toContain('ai-, rag-, llm-, and agent-specific skills');
