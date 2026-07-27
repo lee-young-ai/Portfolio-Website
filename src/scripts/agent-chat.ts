@@ -134,6 +134,11 @@ function submitMessage() {
   input.value = '';
   const tokenInput = document.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]');
   void sendMessage(message, tokenInput?.value ?? '');
+  // Turnstile tokens are single-use — Cloudflare rejects a reused token with
+  // "Verification failed" on the very next message. Reset right after reading
+  // it so the widget silently re-solves in the background, ready before the
+  // visitor sends their next message.
+  (window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset();
 }
 
 if (typeof document !== 'undefined') {

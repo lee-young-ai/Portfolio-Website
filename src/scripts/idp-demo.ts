@@ -208,6 +208,9 @@ async function startExtraction(imageDataUrl: string, docSource: 'sample' | 'uplo
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ imageDataUrl, docSource, turnstileToken: tokenInput?.value ?? '' }),
   });
+  // Turnstile tokens are single-use — reset right after reading it so a
+  // fresh token is ready before the visitor tries a second document.
+  (window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset();
 
   if (!res.ok || !res.body) {
     const err = await res.json().catch(() => ({ error: 'Something went wrong.' }));
