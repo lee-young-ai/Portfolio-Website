@@ -24,6 +24,7 @@ function makeEnv(overrides: Partial<{
   aiRun: (model: string, input: Record<string, unknown>) => unknown;
   turnstileOk: boolean;
   rateLimitOk: boolean;
+  streamText: string;
 }> = {}): { env: AgentEnv; dbBind: ReturnType<typeof vi.fn> } {
   const turnstileOk = overrides.turnstileOk ?? true;
   const rateLimitOk = overrides.rateLimitOk ?? true;
@@ -39,7 +40,7 @@ function makeEnv(overrides: Partial<{
       run: vi.fn(async (model: string, input: Record<string, unknown>) => {
         if (overrides.aiRun) return overrides.aiRun(model, input);
         if ((input as { text?: string[] }).text) return { data: [[0.1, 0.2]] };
-        if ((input as { stream?: boolean }).stream) return streamOf('Final answer.');
+        if ((input as { stream?: boolean }).stream) return streamOf(overrides.streamText ?? 'Final answer.');
         return { response: 'Direct answer, no tool needed.' };
       }),
     },
@@ -150,12 +151,12 @@ describe('handleAgentRequest', () => {
   });
 
   it('streams a normalized SSE response with citations for a plain question with no tool call', async () => {
-    const { env } = makeEnv();
+    const { env } = makeEnv({ streamText: 'Final answer (Finance Agent).' });
     const res = await handleAgentRequest(makeRequest({ message: "What's your biggest project?", turnstileToken: 't' }), env, content, vi.fn());
     expect(res.status).toBe(200);
     expect(res.headers.get('Content-Type')).toBe('text/event-stream');
     const text = await res.text();
-    expect(text).toContain('data: {"delta":"Final answer."}');
+    expect(text).toContain('data: {"delta":"Final answer (Finance Agent)."}');
     expect(text).toContain('"citations":["Finance Agent"]');
     expect(text).toContain('data: [DONE]');
   });

@@ -28,6 +28,7 @@ export function createSseStream(
   const decoder = new TextDecoder();
   const reader = upstream.getReader();
   let buffer = '';
+  let fullText = '';
 
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -42,11 +43,18 @@ export function createSseStream(
           buffer += decoder.decode();
           if (buffer) {
             for (const delta of extractDelta(buffer)) {
-              if (delta) controller.enqueue(encoder.encode(sseEvent({ delta })));
+              if (delta) {
+                fullText += delta;
+                controller.enqueue(encoder.encode(sseEvent({ delta })));
+              }
             }
             buffer = '';
           }
-          controller.enqueue(encoder.encode(sseEvent({ done: true, ...final })));
+          // A retrieved source is only a real citation if the generated text
+          // actually names it — otherwise the chips mislead the reader into
+          // thinking a source was used when the model declined or ignored it.
+          const usedCitations = final.citations.filter((c) => fullText.includes(c));
+          controller.enqueue(encoder.encode(sseEvent({ done: true, citations: usedCitations })));
           controller.enqueue(encoder.encode('data: [DONE]\n\n'));
           controller.close();
           return;
@@ -59,6 +67,7 @@ export function createSseStream(
         let enqueuedAny = false;
         for (const delta of extractDelta(completeText)) {
           if (delta) {
+            fullText += delta;
             controller.enqueue(encoder.encode(sseEvent({ delta })));
             enqueuedAny = true;
           }

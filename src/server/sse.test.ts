@@ -54,12 +54,32 @@ async function collectText(stream: ReadableStream<Uint8Array>): Promise<string> 
 
 describe('createSseStream', () => {
   it('relays extracted deltas as normalized frames and appends done+citations then [DONE]', async () => {
-    const upstream = streamFromChunks(['data: {"response":"Hello"}\n', 'data: {"response":" world"}\n']);
+    const upstream = streamFromChunks(['data: {"response":"Hello ("}\n', 'data: {"response":"Finance Agent)"}\n']);
     const sse = createSseStream(upstream, extractWorkersAiDelta, { citations: ['Finance Agent'] });
     const text = await collectText(sse);
     expect(text).toBe(
-      'data: {"delta":"Hello"}\n\n' + 'data: {"delta":" world"}\n\n' + 'data: {"done":true,"citations":["Finance Agent"]}\n\n' + 'data: [DONE]\n\n'
+      'data: {"delta":"Hello ("}\n\n' + 'data: {"delta":"Finance Agent)"}\n\n' + 'data: {"done":true,"citations":["Finance Agent"]}\n\n' + 'data: [DONE]\n\n'
     );
+  });
+
+  it('drops a retrieved source from the final citations if the generated text never actually mentions it', async () => {
+    // Regression: the model can decline a question or answer without using
+    // any retrieved context, but the citation chips were always showing every
+    // retrieved source regardless — misleading, since the text says nothing
+    // was used. Only sources the text actually names should survive.
+    const upstream = streamFromChunks(['data: {"response":"I decline to answer that."}\n']);
+    const sse = createSseStream(upstream, extractWorkersAiDelta, { citations: ['Finance Agent', 'About & Skills'] });
+    const text = await collectText(sse);
+    expect(text).toContain('"citations":[]');
+  });
+
+  it('keeps only the sources actually named in the text, out of several retrieved', async () => {
+    const upstream = streamFromChunks(['data: {"response":"He built X (Finance Agent)."}\n']);
+    const sse = createSseStream(upstream, extractWorkersAiDelta, {
+      citations: ['Finance Agent', 'About & Skills', 'Unrelated Project'],
+    });
+    const text = await collectText(sse);
+    expect(text).toContain('"citations":["Finance Agent"]');
   });
 
   it('recovers a delta split across two chunks at a non-line boundary', async () => {
