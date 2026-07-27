@@ -52,6 +52,18 @@ describe('buildSystemPrompt', () => {
     expect(prompt.toLowerCase()).toContain('never nest or duplicate a citation');
   });
 
+  it('instructs a third-person advocate voice with substantive, detailed answers instead of terse first-person listing', () => {
+    const prompt = buildSystemPrompt([]);
+    expect(prompt.toLowerCase()).toContain('third person');
+    expect(prompt.toLowerCase()).toContain('never in the first person');
+    expect(prompt.toLowerCase()).toContain('detailed, well-organized answer');
+  });
+
+  it('instructs matching answer length to the question — concise for simple factual asks', () => {
+    const prompt = buildSystemPrompt([]);
+    expect(prompt.toLowerCase()).toContain('stay direct and concise');
+  });
+
   it('instructs prioritizing AI/agent-specific skills over the general list for tech-stack questions', () => {
     const prompt = buildSystemPrompt([]);
     expect(prompt.toLowerCase()).toContain('ai-, rag-, llm-, and agent-specific skills');
