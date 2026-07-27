@@ -64,6 +64,14 @@ describe('buildSystemPrompt', () => {
     expect(prompt.toLowerCase()).toContain('stay direct and concise');
   });
 
+  it('instructs attaching each citation to the specific fact it actually came from, not the wrong source', () => {
+    // Observed in UAT: a fact from the "Senior AI Software Engineer" experience
+    // chunk (the SkyRidge module) got cited as "(Finance Agent)" — a different
+    // chunk entirely — when the answer blended details from both sources.
+    const prompt = buildSystemPrompt([]);
+    expect(prompt.toLowerCase()).toContain('do not default to whichever source appeared first');
+  });
+
   it('instructs prioritizing AI/agent-specific skills over the general list for tech-stack questions', () => {
     const prompt = buildSystemPrompt([]);
     expect(prompt.toLowerCase()).toContain('ai-, rag-, llm-, and agent-specific skills');
