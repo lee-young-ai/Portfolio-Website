@@ -50,10 +50,15 @@ export function createSseStream(
             }
             buffer = '';
           }
-          // A retrieved source is only a real citation if the generated text
-          // actually names it — otherwise the chips mislead the reader into
-          // thinking a source was used when the model declined or ignored it.
-          const usedCitations = final.citations.filter((c) => fullText.includes(c));
+          // The model routinely abbreviates a citation (writes "(Finance
+          // Agent)" for a source literally named "Autonomous Enterprise
+          // Finance AI Agent"), so requiring an exact substring match against
+          // the full source name would wrongly wipe out real citations too.
+          // Instead, only suppress the chips when the answer cites nothing at
+          // all (no parenthetical anywhere) — the actual failure mode this
+          // guards against is a decline/injection-resist answer still
+          // showing every retrieved source as if it had been used.
+          const usedCitations = /\([^)]+\)/.test(fullText) ? final.citations : [];
           controller.enqueue(encoder.encode(sseEvent({ done: true, citations: usedCitations })));
           controller.enqueue(encoder.encode('data: [DONE]\n\n'));
           controller.close();

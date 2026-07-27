@@ -73,13 +73,20 @@ describe('createSseStream', () => {
     expect(text).toContain('"citations":[]');
   });
 
-  it('keeps only the sources actually named in the text, out of several retrieved', async () => {
-    const upstream = streamFromChunks(['data: {"response":"He built X (Finance Agent)."}\n']);
-    const sse = createSseStream(upstream, extractWorkersAiDelta, {
-      citations: ['Finance Agent', 'About & Skills', 'Unrelated Project'],
-    });
+  it('keeps every retrieved source once the text cites anything, even an abbreviated citation that is not an exact substring of the full source name', async () => {
+    // The model routinely abbreviates — e.g. citing "(Senior AI Software
+    // Engineer)" for a source whose full name is "Senior AI Software
+    // Engineer (SL Information System Sdn. Bhd. · 03/2026 — Present)". An
+    // earlier version of this filter required an exact substring match and
+    // silently wiped out this entirely legitimate citation. Presence of any
+    // parenthetical is what distinguishes "cited something" from "declined".
+    const upstream = streamFromChunks(['data: {"response":"He built X (Senior AI Software Engineer)."}\n']);
+    const fullSourceName = 'Senior AI Software Engineer (SL Information System Sdn. Bhd. · 03/2026 — Present)';
+    const sse = createSseStream(upstream, extractWorkersAiDelta, { citations: [fullSourceName, 'About & Skills'] });
     const text = await collectText(sse);
-    expect(text).toContain('"citations":["Finance Agent"]');
+    const doneLine = text.split('\n\n').find((line) => line.includes('"done":true'))!;
+    const parsed = JSON.parse(doneLine.slice('data: '.length));
+    expect(parsed.citations).toEqual([fullSourceName, 'About & Skills']);
   });
 
   it('recovers a delta split across two chunks at a non-line boundary', async () => {
