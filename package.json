@@ -10,7 +10,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "deploy": "cross-env PUBLIC_TURNSTILE_SITEKEY=0x4AAAAAAD7tVsQhOx35sZj5 npm run build && wrangler pages deploy dist --project-name lee-young --branch main --commit-dirty=true",
+    "deploy": "cross-env PUBLIC_TURNSTILE_SITEKEY=0x4AAAAAAD7tVsQhOx35sZj5 npm run build && npx wrangler pages deploy dist --project-name lee-young --branch main --commit-dirty=true",
     "check": "astro check && tsc -p tsconfig.functions.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
