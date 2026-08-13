@@ -6,7 +6,7 @@ import { runVisionExtraction, reformatAsJson } from './idp/provider';
 import { parseExtraction } from './idp/parse';
 import { validateExtraction } from './idp/validate';
 import { createIdpRevealStream, createIdpErrorStream } from './idp/reveal-stream';
-import { errorMessage, isDailyNeuronQuotaExceeded } from './log';
+import { errorMessage, isDailyNeuronQuotaExceeded, recordError } from './log';
 
 export interface IdpEnv {
   AI: AiBinding;
@@ -73,6 +73,7 @@ export async function handleIdpRequest(
 
   const turnstileOk = await verifyTurnstile(body.turnstileToken, env.TURNSTILE_SECRET, ip);
   if (!turnstileOk) {
+    recordError(env.DB, waitUntil, 'idp-extract: turnstile verification failed', 'siteverify rejected the client-submitted token');
     return jsonError(403, 'Verification failed');
   }
 
@@ -130,18 +131,18 @@ export async function handleIdpRequest(
         }).catch((e2) => console.error('idp-extract: usage log write failed', errorMessage(e2)))
       );
       if (isDailyNeuronQuotaExceeded(e)) {
-        console.error('idp-extract: daily Workers AI quota exhausted (reformat fallback)', errorMessage(e));
+        recordError(env.DB, waitUntil, 'idp-extract: daily Workers AI quota exhausted (reformat fallback)', errorMessage(e));
         return sseResponse(createIdpErrorStream(DAILY_QUOTA_MESSAGE));
       }
-      console.error('idp-extract: model output failed to parse/validate', errorMessage(e));
+      recordError(env.DB, waitUntil, 'idp-extract: model output failed to parse/validate', errorMessage(e));
       return sseResponse(createIdpErrorStream(UNREADABLE_MESSAGE));
     }
   } catch (e) {
     if (isDailyNeuronQuotaExceeded(e)) {
-      console.error('idp-extract: daily Workers AI quota exhausted', errorMessage(e));
+      recordError(env.DB, waitUntil, 'idp-extract: daily Workers AI quota exhausted', errorMessage(e));
       return jsonError(503, DAILY_QUOTA_MESSAGE, { dailyQuotaExceeded: true });
     }
-    console.error('idp-extract: vision extraction request failed', errorMessage(e));
+    recordError(env.DB, waitUntil, 'idp-extract: vision extraction request failed', errorMessage(e));
     return jsonError(500, 'Something went wrong. Please try again.');
   }
 }

@@ -1,6 +1,7 @@
 // src/server/log.test.ts
-import { describe, it, expect } from 'vitest';
-import { errorMessage, isDailyNeuronQuotaExceeded } from './log';
+import { describe, it, expect, vi } from 'vitest';
+import { errorMessage, isDailyNeuronQuotaExceeded, recordError } from './log';
+import type { D1Binding } from './types';
 
 describe('errorMessage', () => {
   it('returns the message from an Error instance', () => {
@@ -25,5 +26,40 @@ describe('isDailyNeuronQuotaExceeded', () => {
   it('returns false for unrelated errors', () => {
     expect(isDailyNeuronQuotaExceeded(new Error('network timeout'))).toBe(false);
     expect(isDailyNeuronQuotaExceeded(new Error('504 Gateway Time-out'))).toBe(false);
+  });
+});
+
+describe('recordError', () => {
+  function fakeDb(): { db: D1Binding; run: ReturnType<typeof vi.fn> } {
+    const run = vi.fn().mockResolvedValue({ success: true });
+    const bind = vi.fn().mockReturnValue({ run });
+    const prepare = vi.fn().mockReturnValue({ bind });
+    return { db: { prepare }, run };
+  }
+
+  it('logs to the console and persists the error via waitUntil, without blocking the caller', () => {
+    const { db } = fakeDb();
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const waitUntil = vi.fn();
+
+    recordError(db, waitUntil, 'agent-chat: request failed', 'boom');
+
+    expect(consoleSpy).toHaveBeenCalledWith('agent-chat: request failed', 'boom');
+    expect(waitUntil).toHaveBeenCalledTimes(1);
+    expect(waitUntil.mock.calls[0][0]).toBeInstanceOf(Promise);
+    consoleSpy.mockRestore();
+  });
+
+  it('does not let a D1 write failure escape as an unhandled rejection', async () => {
+    const run = vi.fn().mockRejectedValue(new Error('D1 unavailable'));
+    const bind = vi.fn().mockReturnValue({ run });
+    const db: D1Binding = { prepare: vi.fn().mockReturnValue({ bind }) };
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let captured: Promise<unknown> | undefined;
+
+    recordError(db, (p) => { captured = p; }, 'idp-extract: vision extraction request failed', 'boom');
+
+    await expect(captured).resolves.toBeUndefined();
+    consoleSpy.mockRestore();
   });
 });

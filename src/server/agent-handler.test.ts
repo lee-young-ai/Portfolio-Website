@@ -76,10 +76,13 @@ describe('handleAgentRequest', () => {
     expect(res.status).toBe(400);
   });
 
-  it('returns 403 when Turnstile verification fails', async () => {
+  it('returns 403 when Turnstile verification fails, and persists it to error_log via waitUntil', async () => {
     const { env } = makeEnv({ turnstileOk: false });
-    const res = await handleAgentRequest(makeRequest({ message: 'Hi', turnstileToken: 'bad' }), env, content, vi.fn());
+    const waitUntil = vi.fn();
+    const res = await handleAgentRequest(makeRequest({ message: 'Hi', turnstileToken: 'bad' }), env, content, waitUntil);
     expect(res.status).toBe(403);
+    expect(env.DB.prepare).toHaveBeenCalledWith('INSERT INTO error_log (source, message) VALUES (?, ?)');
+    expect(waitUntil).toHaveBeenCalled();
   });
 
   it('returns 429 when rate limited, and logs it via waitUntil', async () => {
@@ -187,17 +190,19 @@ describe('handleAgentRequest', () => {
     expect(waitUntil).toHaveBeenCalled();
   });
 
-  it('returns a clean 500 JSON error (not the raw error) when the model call throws partway through', async () => {
+  it('returns a clean 500 JSON error (not the raw error) when the model call throws partway through, and persists the real error to error_log', async () => {
     const { env } = makeEnv({
       aiRun: (_model, input) => {
         if ((input as { text?: string[] }).text) return { data: [[0.1, 0.2]] };
         throw new Error('Unexpected token in JSON at position 0');
       },
     });
-    const res = await handleAgentRequest(makeRequest({ message: 'Hi there', turnstileToken: 't' }), env, content, vi.fn());
+    const waitUntil = vi.fn();
+    const res = await handleAgentRequest(makeRequest({ message: 'Hi there', turnstileToken: 't' }), env, content, waitUntil);
     expect(res.status).toBe(500);
     const json = await res.json();
     expect(json).toEqual({ error: 'Something went wrong. Please try again.' });
+    expect(env.DB.prepare).toHaveBeenCalledWith('INSERT INTO error_log (source, message) VALUES (?, ?)');
   });
 
   it('returns a distinct 503 with a friendly reset message when the daily Workers AI Neuron quota is exhausted', async () => {

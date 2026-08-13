@@ -76,10 +76,13 @@ describe('handleIdpRequest', () => {
     expect(res.status).toBe(400);
   });
 
-  it('returns 403 when Turnstile verification fails', async () => {
+  it('returns 403 when Turnstile verification fails, and persists it to error_log via waitUntil', async () => {
     const { env } = makeEnv({ turnstileOk: false });
-    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, vi.fn());
+    const waitUntil = vi.fn();
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
     expect(res.status).toBe(403);
+    expect(env.DB.prepare).toHaveBeenCalledWith('INSERT INTO error_log (source, message) VALUES (?, ?)');
+    expect(waitUntil).toHaveBeenCalled();
   });
 
   it('returns 429 when rate limited, and logs it via waitUntil', async () => {
@@ -200,13 +203,15 @@ describe('handleIdpRequest', () => {
     expect(env.AI.run).toHaveBeenCalledTimes(2);
   });
 
-  it('returns a clean 500 JSON error when the model call itself throws', async () => {
+  it('returns a clean 500 JSON error when the model call itself throws, and persists the real error to error_log', async () => {
     const { env } = makeEnv();
     env.AI.run = vi.fn().mockRejectedValue(new Error('boom'));
-    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, vi.fn());
+    const waitUntil = vi.fn();
+    const res = await handleIdpRequest(makeRequest(VALID_BODY), env, waitUntil);
     expect(res.status).toBe(500);
     const json = await res.json();
     expect(json).toEqual({ error: 'Something went wrong. Please try again.' });
+    expect(env.DB.prepare).toHaveBeenCalledWith('INSERT INTO error_log (source, message) VALUES (?, ?)');
   });
 
   const DAILY_QUOTA_ERROR = new Error(

@@ -1,3 +1,6 @@
+import type { D1Binding } from './types';
+import { logError } from './db/error-log';
+
 export function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
@@ -9,4 +12,13 @@ export function errorMessage(e: unknown): string {
 // quota resets at 00:00 UTC, not just this one.
 export function isDailyNeuronQuotaExceeded(e: unknown): boolean {
   return errorMessage(e).includes('daily free allocation');
+}
+
+// Cloudflare Pages Functions don't support persisted Workers Logs (Workers-
+// only feature) — console.error only ever reaches a live `wrangler tail`
+// session. Pairing every meaningful failure with a D1 write is what actually
+// makes it possible to look back at what went wrong after the fact.
+export function recordError(db: D1Binding, waitUntil: (p: Promise<unknown>) => void, source: string, message: string): void {
+  console.error(source, message);
+  waitUntil(logError(db, source, message).catch((e) => console.error('error-log: write failed', errorMessage(e))));
 }

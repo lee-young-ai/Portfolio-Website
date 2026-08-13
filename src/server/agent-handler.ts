@@ -2,7 +2,7 @@ import type { AiBinding, VectorizeBinding, D1Binding, KvBinding, ChatMessage } f
 import { checkInput } from './guardrails';
 import { checkUsageLimit, recordLifetimeUse } from './ratelimit';
 import { verifyTurnstile } from './turnstile';
-import { errorMessage, isDailyNeuronQuotaExceeded } from './log';
+import { errorMessage, isDailyNeuronQuotaExceeded, recordError } from './log';
 import { logUsage } from './db/usage-log';
 import { embed, generateText, generateStream } from './ai/provider';
 import { retrieve } from './rag/retrieve';
@@ -64,6 +64,7 @@ export async function handleAgentRequest(
 
   const turnstileOk = await verifyTurnstile(body.turnstileToken, env.TURNSTILE_SECRET, ip);
   if (!turnstileOk) {
+    recordError(env.DB, waitUntil, 'agent-chat: turnstile verification failed', 'siteverify rejected the client-submitted token');
     return jsonError(403, 'Verification failed');
   }
 
@@ -138,10 +139,10 @@ export async function handleAgentRequest(
     });
   } catch (e) {
     if (isDailyNeuronQuotaExceeded(e)) {
-      console.error('agent-chat: daily Workers AI quota exhausted', errorMessage(e));
+      recordError(env.DB, waitUntil, 'agent-chat: daily Workers AI quota exhausted', errorMessage(e));
       return jsonError(503, DAILY_QUOTA_MESSAGE, { dailyQuotaExceeded: true });
     }
-    console.error('agent-chat: request failed', errorMessage(e));
+    recordError(env.DB, waitUntil, 'agent-chat: request failed', errorMessage(e));
     return jsonError(500, 'Something went wrong. Please try again.');
   }
 }
