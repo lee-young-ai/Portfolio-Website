@@ -1,4 +1,5 @@
 import type { AiBinding, ChatMessage, ToolDefinition, GenerateTextResult, ToolCall } from '../types';
+import { errorMessage } from '../log';
 
 export const DEFAULT_CHAT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const EMBED_MODEL = '@cf/baai/bge-base-en-v1.5';
@@ -50,7 +51,11 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await withTimeout(fn(), CALL_TIMEOUT_MS);
-  } catch {
+  } catch (e) {
+    // If the retry below succeeds, the caller's own catch block never runs —
+    // without this, a transiently-flaky Workers AI would be completely
+    // invisible, even with full request logging enabled.
+    console.warn('workers-ai: first attempt failed, retrying', errorMessage(e));
     return await withTimeout(fn(), CALL_TIMEOUT_MS);
   }
 }

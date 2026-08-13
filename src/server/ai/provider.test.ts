@@ -60,6 +60,18 @@ describe('retry on transient upstream failure', () => {
     expect(result).toEqual({ text: 'ok', toolCalls: [] });
   });
 
+  it('logs the first attempt failure when a retry masks it from ever reaching the caller', async () => {
+    // Without this, a transiently-flaky Workers AI (succeeding only on
+    // retry) would be invisible even with full observability enabled —
+    // the caller's own catch block never fires when the retry succeeds.
+    const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const run = vi.fn().mockRejectedValueOnce(new Error('504 upstream timeout')).mockResolvedValueOnce({ response: 'ok' });
+    const ai: AiBinding = { run };
+    await generateText(ai, 'gw-1', undefined, [{ role: 'user', content: 'hi' }]);
+    expect(consoleSpy).toHaveBeenCalledWith('workers-ai: first attempt failed, retrying', '504 upstream timeout');
+    consoleSpy.mockRestore();
+  });
+
   it('generateText gives up and rethrows after a second consecutive failure', async () => {
     const run = vi.fn().mockRejectedValue(new Error('still down'));
     const ai: AiBinding = { run };
